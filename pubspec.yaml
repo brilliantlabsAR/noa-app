@@ -15,7 +15,7 @@ dependencies:
     sdk: flutter
   # Material and Cupertino widgets (replace flutter/material.dart and
   # flutter/cupertino.dart since Flutter 3.47).
-  material_ui: ^1.12.0
+  material_ui: ^1.13.0
   cupertino_ui: ^1.1.7
   # Pin to 1.x — do not take 2.x without a dedicated BLE migration.
   flutter_blue_plus: '>=1.36.8 <2.0.0'
