@@ -1,0 +1,9 @@
+targets:
+  $default:
+    builders:
+      riverpod_generator:
+        options:
+          # Disable automatic stripping of "Notifier" suffix from provider names
+          # to maintain backwards compatibility with existing code that references
+          # provider names like "categoryExpansionNotifierProvider"
+          provider_name_strip_pattern: ""

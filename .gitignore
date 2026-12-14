@@ -1,0 +1,81 @@
+# --- Secrets and local config (never commit) ---
+# Bundled build config: copy .env.template and fill in (see README).
+.env
+.env.*
+!.env.template
+# Debug-only TheStage tokens, passed with --dart-define-from-file.
+secrets*.json
+client_secret*.json
+# Android signing.
+android/key.properties
+*.keystore
+*.jks
+# Firebase config for your own projects (docs/FLAVOURS.md says where to put
+# them; they stay on your machine).
+google-services.json
+GoogleService-Info.plist
+firebase.json
+lib/firebase_options*.dart
+/ios/config/
+# Apple keys, certificates and provisioning profiles.
+*.p8
+*.p12
+*.pem
+*.cer
+*.mobileprovision
+*.provisionprofile
+
+# --- Flutter / Dart ---
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+**/doc/api/
+app.*.symbols
+app.*.map.json
+# Pinned Flutter SDK link created by fvm.
+.fvm/
+
+# --- Android ---
+android/local.properties
+android/build/
+/android/app/debug
+/android/app/profile
+/android/app/release
+.cxx/
+
+# --- iOS ---
+ios/build/
+**/ios/Flutter/.last_build_id
+.swiftpm/
+.build/
+
+# --- Local helpers ---
+# espeak-ng symlink made by scripts/link_qlip_third_party.sh.
+/third_party/
+# Only strip_lua.dart in tool/ is shared; other helper scripts stay local.
+tool/*
+!tool/strip_lua.dart
+# Platforms this app does not build.
+/macos/
+/windows/
+/linux/
+
+# --- Editors and OS ---
+.DS_Store
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.log
+*.bak
+
+# --- AI coding assistants ---
+# Shared project rules are welcome: CLAUDE.md and .claude/ (rules, skills,
+# commands) can be committed. Personal settings stay local.
+CLAUDE.local.md
+.claude/settings.local.json

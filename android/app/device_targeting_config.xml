@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Play AI pack device groups. Matching is exact (no wildcards).
+  SoC strings from Play Console Device Catalog export (devices.csv).
+  Both QTI and Qualcomm manufacturers are required — devices report either.
+-->
+<config:device-targeting-config
+    xmlns:config="http://schemas.android.com/apk/config">
+
+  <!-- Snapdragon 8 Gen 2 -->
+  <config:device-group name="sm8550">
+    <config:device-selector>
+      <config:system-on-chip manufacturer="QTI" model="SM8550"/>
+    </config:device-selector>
+    <config:device-selector>
+      <config:system-on-chip manufacturer="Qualcomm" model="SM8550"/>
+    </config:device-selector>
+  </config:device-group>
+
+  <!-- Snapdragon 8 Gen 3 (+ catalog variant SM8650Q) -->
+  <config:device-group name="sm8650">
+    <config:device-selector>
+      <config:system-on-chip manufacturer="QTI" model="SM8650"/>
+    </config:device-selector>
+    <config:device-selector>
+      <config:system-on-chip manufacturer="Qualcomm" model="SM8650"/>
+    </config:device-selector>
+    <config:device-selector>
+      <config:system-on-chip manufacturer="QTI" model="SM8650Q"/>
+    </config:device-selector>
+    <config:device-selector>
+      <config:system-on-chip manufacturer="Qualcomm" model="SM8650Q"/>
+    </config:device-selector>
+  </config:device-group>
+
+  <!-- Snapdragon 8 Elite -->
+  <config:device-group name="sm8750">
+    <config:device-selector>
+      <config:system-on-chip manufacturer="QTI" model="SM8750"/>
+    </config:device-selector>
+    <config:device-selector>
+      <config:system-on-chip manufacturer="Qualcomm" model="SM8750"/>
+    </config:device-selector>
+  </config:device-group>
+
+  <!-- Snapdragon 8 Elite Gen 5 (+ catalog variant SM8850P) -->
+  <config:device-group name="sm8850">
+    <config:device-selector>
+      <config:system-on-chip manufacturer="QTI" model="SM8850"/>
+    </config:device-selector>
+    <config:device-selector>
+      <config:system-on-chip manufacturer="Qualcomm" model="SM8850"/>
+    </config:device-selector>
+    <config:device-selector>
+      <config:system-on-chip manufacturer="QTI" model="SM8850P"/>
+    </config:device-selector>
+    <config:device-selector>
+      <config:system-on-chip manufacturer="Qualcomm" model="SM8850P"/>
+    </config:device-selector>
+  </config:device-group>
+
+  <!-- Google Tensor G5 (Pixel 10 family). The device catalog also lists the
+       Pixel 11 Pro models (kodiak, grizzly, yogi) as Tensor G5, but the SDK
+       publishes separate google_tensor_g6 bundles for the Pixel 11, so they
+       are left out and fetch their bundle from Hugging Face. Every pack with
+       #group_ folders needs a #group_tensor_g5 one: a phone in this group
+       does not receive #group_other. -->
+  <config:device-group name="tensor_g5">
+    <config:device-selector>
+      <config:system-on-chip manufacturer="Google" model="Tensor G5"/>
+      <config:excluded-device-id brand="google" device="kodiak"/>
+      <config:excluded-device-id brand="google" device="grizzly"/>
+      <config:excluded-device-id brand="google" device="yogi"/>
+    </config:device-selector>
+  </config:device-group>
+
+</config:device-targeting-config>

@@ -1,0 +1,4 @@
+#include "Debug.xcconfig"
+
+// Flavour comes from the scheme, never from the last flutter run.
+FLAVOR = prod

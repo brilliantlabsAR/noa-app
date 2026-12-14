@@ -1,0 +1,45 @@
+import 'dart:convert';
+
+import 'package:noa/services/voice/voice_session_mode.dart';
+
+/// When the client may send `set_image_captioning(true)`.
+///
+/// Hybrid/cloud must keep this false so the agent still forwards raw
+/// `user_image` JPEGs to Narrative.
+abstract final class ImageCaptioningRpcPolicy {
+  ImageCaptioningRpcPolicy._();
+
+  static bool enabled({
+    required VoiceSessionMode mode,
+    required bool captionEnabled,
+  }) {
+    return mode == VoiceSessionMode.fullOnDevice && captionEnabled;
+  }
+
+  /// The agent's `set_image_captioning` reply says it now drops raw
+  /// `user_image` for Narrative: `{"image_captioning": true}`. Anything else
+  /// (transport error, old agent, `false`) means raw is still forwarded.
+  static bool confirmsEnabled(String result) {
+    try {
+      final decoded = jsonDecode(result);
+      return decoded is Map && decoded['image_captioning'] == true;
+    } on FormatException {
+      return false;
+    }
+  }
+
+  /// A periodic photo stays on the phone, in capturing and conversing alike:
+  /// once the agent confirmed captioning, the on-device caption + embedding
+  /// are what the agent and Narrative use.
+  ///
+  /// Still sent: the agent's own `request_photo` ([agentRequested]), i.e.
+  /// the user asked about what they are looking at. Without the agent's
+  /// confirmation the raw frame is still Narrative's only copy.
+  static bool keepRawOnPhone({
+    required bool agentRequested,
+    required bool captionsOnDevice,
+    required bool agentConfirmedCaptioning,
+  }) {
+    return !agentRequested && captionsOnDevice && agentConfirmedCaptioning;
+  }
+}

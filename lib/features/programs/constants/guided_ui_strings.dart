@@ -1,0 +1,198 @@
+/// User-visible UI strings for the Guided Program Editor feature.
+///
+/// All labels, hints, tooltips, dialog copy, and empty-state messages for the
+/// guided builder live here.  Keep this file free of business logic — it is
+/// purely a string registry.  Translatable strings should be migrated to ARB
+/// files when l10n is introduced; update references to this class at that point.
+abstract final class GuidedUiStrings {
+  GuidedUiStrings._();
+
+  // ── App-bar / header ───────────────────────────────────────────────────────
+
+  /// Shown in a slim sub-bar while unsaved changes are being debounced.
+  static const String autoSaving = 'Auto saving\u2026';
+
+  /// Shown while the AI agent is appending new steps to the program.
+  static const String noaAddingSteps = 'Noa is adding steps\u2026';
+
+  // ── Empty-canvas state ─────────────────────────────────────────────────────
+
+  static const String emptyStateTitle = 'No steps yet';
+  static const String emptyStateSubtitle =
+      'Tap the button below to add your first step.';
+  static const String emptyStateButton = 'Add First Step';
+
+  // ── Validation / pre-flight ────────────────────────────────────────────────
+
+  /// Snackbar shown when the user tries to run a program with invalid nodes.
+  static const String fixHighlightedSteps =
+      'Fix the highlighted steps before running';
+
+  /// Preflight / runtime failure with a concrete reason after the highlight cue.
+  static String fixHighlightedStepsWithReason(String reason) {
+    final trimmed = reason.trim();
+    if (trimmed.isEmpty) {
+      return fixHighlightedSteps;
+    }
+    return '$fixHighlightedSteps\n$trimmed';
+  }
+
+  /// Snackbar shown when a deviceControl node needs Bluetooth but it is off.
+  static const String connectGlassesToRun =
+      'Connect your glasses to run this mini-app.';
+
+  // ── Execution ─────────────────────────────────────────────────────────────
+
+  /// Snackbar message prefix for execution failures (append the error).
+  static const String runFailedPrefix = 'Run failed: ';
+
+  // ── Add/remove node ───────────────────────────────────────────────────────
+
+  /// Snackbar shown when adding a node fails unexpectedly.
+  static const String addStepError =
+      'Could not add this step. Please try again.';
+
+  // ── Exit guard dialog ──────────────────────────────────────────────────────
+
+  static const String unsavedChangesTitle = 'Unsaved Changes';
+  static const String unsavedChangesBody =
+      'You have unsaved changes. Are you sure you want to leave?';
+  static const String unsavedChangesStay = 'Stay';
+  static const String unsavedChangesLeave = 'Leave';
+
+  // ── Delete step bottom sheet ───────────────────────────────────────────────
+
+  static const String moveStepUpAction = 'Move up';
+  static const String moveStepDownAction = 'Move down';
+  static const String deleteStepAction = 'Remove this step';
+  static const String cancelAction = 'Cancel';
+
+  // ── Node panel (step picker) ───────────────────────────────────────────────
+
+  static const String addStepPanelTitle = 'Add Step';
+  static const String addStepPanelClose = 'Close';
+  static const String searchStepsHint = 'Search steps\u2026';
+  static const String noStepsFound = 'No steps found';
+
+  // ── Node detail screen ─────────────────────────────────────────────────────
+
+  static const String stepNameLabel = 'Step Name';
+  static const String stepNameHint = 'Give this step a name\u2026';
+  static const String aboutThisStep = 'About this step';
+  static const String testRunTooltip = 'Test run this step';
+  static const String ranSuccessfully = 'Ran successfully';
+  static const String applyLabel = 'Apply';
+
+  static const String webhookSectionTitle = 'Incoming webhook';
+  static const String webhookSectionBody =
+      'Create a URL, copy it into n8n or another service, then tap Play. '
+      'Each POST runs the steps after this one until you tap Stop.';
+  static const String webhookCreateAction = 'Create webhook URL';
+  static const String webhookCreating = 'Creating\u2026';
+  static const String webhookCreated = 'Webhook URL created';
+  static const String webhookUrlLabel = 'Webhook URL';
+  static const String webhookSecretLabel = 'API key (shown once)';
+  static const String webhookSecretOnceHint =
+      'Copy this key now. It will not be shown again.';
+  static const String webhookEnabledLabel = 'Enabled';
+  static const String webhookLastTriggeredLabel = 'Last triggered';
+  static const String webhookCopyTooltip = 'Copy';
+  static const String webhookUrlCopied = 'Webhook URL copied';
+  static const String webhookSecretCopied = 'API key copied';
+  static const String webhookDefaultName = 'Incoming webhook';
+  static const String webhookDefaultKeyName = 'Mini-app webhook';
+  static const String webhookLoadError =
+      'Could not load this webhook. Pull this step open again to retry.';
+  static const String webhookCreateError =
+      'Could not create the webhook URL. Please try again.';
+  static const String webhookUpdateError =
+      'Could not update the webhook. Please try again.';
+
+  static const String outputSectionTitle = 'Output';
+  static const String outputExpand = 'Show';
+  static const String outputCollapse = 'Hide';
+
+  static String outputAudioBytes(int length) =>
+      'Audio captured ($length bytes). Use Play Media or STT to hear or transcribe.';
+
+  static const String outputImageDecodeFailed =
+      'Could not display image preview.';
+
+  static const String upstreamRunPromptTitle =
+      'Run upstream steps for live fields';
+  static const String upstreamRunPromptBody =
+      'An API or webhook reply is only known after it runs. Run the step '
+      'above once to pick a real field (like apiResponse.body.message). '
+      'This also runs the steps before it.';
+  static const String upstreamRunAction = 'Run';
+
+  static const String upstreamWebhookHint =
+      'A webhook step waits until your webhook URL is called — call it now '
+      'after tapping Run.';
+  static const String upstreamWaitingWebhook = 'Waiting for webhook call…';
+
+  static String upstreamRunSuccess(String stepName) =>
+      '“$stepName” finished — pick a field below.';
+
+  static const String noUpstreamOutputYet =
+      'No upstream output yet — run the previous step first.';
+
+  static const String ttsNoUpstreamTypeBelow =
+      'No text source above — type the words to speak below.';
+
+  /// Prefix for the "still needs" chip shown in the NodeInfoAccordion.
+  static const String stillNeedsPrefix = 'Still needs: ';
+
+  /// Prefix for the "produces" chip shown in the NodeInfoAccordion.
+  static const String producesPrefix = 'Produces: ';
+
+  // ── On-device speech (TTS / STT) ───────────────────────────────────────────
+
+  /// Shown on TTS/STT node cards when on-device speech is unavailable.
+  static const String onDeviceSpeechUnavailable =
+      'On-device speech is off — this step uses cloud speech if needed.';
+
+  /// Executor skip reason when TTS/STT cannot run on this device.
+  static const String onDeviceSpeechSkipped =
+      'On-device speech is not available. Cloud speech will be used when this step runs.';
+
+  // ── On-device vision (Caption) ─────────────────────────────────────────────
+
+  /// Shown on Caption node cards when on-device vision is unavailable.
+  static const String onDeviceVisionUnavailable =
+      'On-device vision is off — this step needs a supported phone in Halo mode.';
+
+  /// Executor failure reason when the Caption step cannot run on this device.
+  static const String onDeviceVisionSkipped =
+      'On-device vision is not available. Describe Image needs a supported phone in Halo mode.';
+
+  /// Executor failure reason when the VLM was busy, interrupted by voice, or
+  /// returned nothing.
+  static const String onDeviceVisionFailed =
+      'Describe Image could not run — on-device vision was busy or interrupted. Try again.';
+
+  static const String cloudSpeechQuotaDenied =
+      'Cloud speech quota exceeded. Try again later.';
+
+  static const String cloudSpeechAudioTooLarge =
+      'That recording is too large for cloud speech recognition (max 10 MB).';
+
+  static const String cloudSpeechFailed =
+      'Cloud speech failed. Check your connection and try again.';
+
+  static const String ttsSkippedPhoneCall =
+      'Voice is in use by a phone call — program TTS skipped.';
+
+  // ── Error helper bottom sheet ──────────────────────────────────────────────
+
+  static const String errorHelperTitle = 'This step needs attention';
+  static const String errorHelperFallbackSubtitle =
+      'Tap the step to open and fix it.';
+  static const String errorHelperFallbackBody =
+      'Open this step and check all required fields are filled in correctly.';
+  static const String errorHelperGotIt = 'Got it';
+
+  /// Pluralised subtitle shown when there are one or more guidance items.
+  static String errorHelperItemCount(int count) =>
+      '$count thing${count > 1 ? 's' : ''} to fix';
+}
