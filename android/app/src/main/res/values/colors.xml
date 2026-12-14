@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#42c0ff</color>
+    <!-- Middle of assets/images/bgRetroBlue.png: the Flutter splash and the
+         map load cover, so Android 12+ launch shows one blue. -->
+    <color name="splash_background">#C1DAFF</color>
+</resources>

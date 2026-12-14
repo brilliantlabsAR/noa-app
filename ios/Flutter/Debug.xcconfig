@@ -1,0 +1,2 @@
+// Shared base for the Debug-<flavor> configs (Debug-dev.xcconfig, Debug-prod.xcconfig).
+#include "Generated.xcconfig"

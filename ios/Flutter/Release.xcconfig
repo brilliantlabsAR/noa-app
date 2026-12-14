@@ -1,0 +1,6 @@
+// Shared base for the Release-<flavor> and Profile-<flavor> configs.
+#include "Generated.xcconfig"
+
+// Prevent LC3 native functions from being stripped in release builds
+DEAD_CODE_STRIPPING = NO
+STRIP_STYLE = non-global
