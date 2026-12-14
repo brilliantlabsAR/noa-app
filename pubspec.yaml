@@ -63,7 +63,7 @@ dependencies:
   # livekit_client that moves WebRTC needs a deliberate bump here.
   flutter_webrtc: 1.7.0
   flutter_svg: ^2.5.1
-  permission_handler: ^13.0.2
+  permission_handler: ^13.1.1
   device_info_plus: ^13.3.0
   intl: ^0.20.3
   flutter_animate: ^4.5.2
