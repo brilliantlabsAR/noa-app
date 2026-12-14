@@ -1,0 +1,160 @@
+name: noa
+description: 'Noa, the companion app for Brilliant Labs Halo glasses.'
+publish_to: 'none'
+version: 1.0.2+121
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.50.1'
+
+dependencies:
+  firebase_app_check: ^0.5.2
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
+  flutter:
+    sdk: flutter
+  # Material and Cupertino widgets (replace flutter/material.dart and
+  # flutter/cupertino.dart since Flutter 3.47).
+  material_ui: ^1.12.0
+  cupertino_ui: ^1.1.7
+  # Pin to 1.x — do not take 2.x without a dedicated BLE migration.
+  flutter_blue_plus: '>=1.36.8 <2.0.0'
+  # 0.10: 0.8.x pins wire-gradle-plugin 4.9.3, which breaks on Gradle 9.
+  # iOS: nRF Device Manager is pinned to 1.14.9 in Package.resolved (issue #196).
+  mcumgr_flutter: ^0.10.1
+  flutter_local_notifications: ^23.0.4
+  dio: ^5.11.1
+  flutter_secure_storage: ^11.2.0
+  mmkv: ^2.4.3
+  google_sign_in: ^7.2.0
+  sign_in_with_apple: ^8.2.0
+  flutter_dotenv: ^6.0.2
+  logging: ^1.3.0
+  image: ^4.13.1
+  geolocator: ^14.1.2
+  geocoding: ^4.0.0
+  url_launcher: ^6.3.3
+  collection: ^1.19.1
+  just_audio: ^0.10.6
+  path_provider: ^2.1.6
+  share_plus: ^13.3.1
+  audio_session: ^0.2.4
+  overlay_support: ^2.1.0
+  flutter_foreground_task: ^11.0.3
+  brilliant_ble:
+    git:
+      url: https://github.com/brilliantLabsAR/brilliant_sdk.git
+      path: flutter/packages/brilliant_ble
+      ref: 373e5f7 # pinned 2026-10-26: same SDK commit as brilliant_msg (no brilliant_ble code changes)
+  brilliant_msg:
+    git:
+      url: https://github.com/brilliantLabsAR/brilliant_sdk.git
+      path: flutter/packages/brilliant_msg
+      ref: 373e5f7 # pinned 2026-10-26 (4.3.0): single-packet photo/audio, RxPhoto without per-packet copies
+  qlip_sdk:
+    # On-device AI (VAD, wake word, Whisper, Phonon / Pocket TTS) through
+    # TheStage AI's SDK; the native parts come from TheStage (see README).
+    path: packages/qlip_sdk
+
+  # 2.14+ bundles the Rust core (livekit_ffi): its build hook downloads the
+  # native library from GitHub releases on every clean build.
+  livekit_client: ^2.15.0
+  # Exact: livekit_client 2.15.x pins flutter_webrtc 1.7.0, so a later
+  # livekit_client that moves WebRTC needs a deliberate bump here.
+  flutter_webrtc: 1.7.0
+  flutter_svg: ^2.5.1
+  permission_handler: ^13.0.2
+  device_info_plus: ^13.3.0
+  intl: ^0.20.3
+  flutter_animate: ^4.5.2
+  freezed_annotation: ^3.1.0
+  json_annotation: ^4.12.0
+  riverpod_annotation: ^4.0.8
+  flutter_riverpod: ^3.5.0
+  connectivity_plus: ^7.3.1
+  web_socket_channel: ^3.0.3
+  go_router: ^18.1.5
+  maplibre: ^0.4.1
+
+  ffi: ^2.2.0
+  firebase_crashlytics: ^6.1.0
+  package_info_plus: ^10.2.2
+  flutter_timezone: ^5.1.1
+  record: ^7.2.0
+  tutorial_coach_mark: ^1.3.4
+  activity_recognition_flutter: ^7.0.0
+  flutter_cache_manager: ^3.5.0
+  live_activities: ^2.6.1
+  image_picker: ^1.2.4
+  file_selector: ^1.1.0
+  in_app_purchase_storekit: ^0.4.17
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  fake_async: ^1.3.3
+  flutter_launcher_icons: ^0.14.4
+  flutter_lints: ^6.0.0
+  freezed: ^4.0.3
+  build_runner: ^2.17.1
+  json_serializable: ^6.15.2
+  riverpod_generator: ^4.0.10
+  riverpod_lint: ^3.2.0
+
+flutter_launcher_icons:
+  image_path: 'assets/app_icon.png'
+  ios: true
+  android: true
+  remove_alpha_ios: true
+
+flutter:
+  # dev unless --flavor prod; both flavours share one bundle ID and one .env.
+  default-flavor: dev
+  config:
+    enable-swift-package-manager: true
+  uses-material-design: true
+  assets:
+    - .env
+    - assets/
+    - assets/icons/
+    - assets/icons/menu/
+    - assets/images/
+    - assets/images/2x/
+    - assets/map/
+
+    # App's own Lua scripts: edit assets/lua/src/, then
+    # `dart run tool/strip_lua.dart` regenerates the shipped copies below.
+    - assets/lua/min/main.lua
+    # minified UI helper Lua scripts
+    - assets/lua/min/app_version.min.lua
+    - assets/lua/min/layout/
+    - assets/lua/min/view/
+    # Framework modules from brilliant_msg
+    - packages/brilliant_msg/lua/battery.min.lua
+    - packages/brilliant_msg/lua/camera.min.lua
+    - packages/brilliant_msg/lua/code.min.lua
+    - packages/brilliant_msg/lua/data.min.lua
+    - packages/brilliant_msg/lua/sprite.min.lua
+    - packages/brilliant_msg/lua/image_sprite_block.min.lua
+    - packages/brilliant_msg/lua/text_sprite_block.min.lua
+
+    - assets/firmware/frame/ # Frame firmware files
+    - assets/firmware/halo/ # Halo firmware files (placeholder)
+    - assets/images/embryo/
+    - assets/images/shadow/
+    - assets/images/pvc/
+    - assets/gif/
+
+    # Encounter sounds
+    - assets/sounds/
+    # Version tracking is hardcoded; no dynamic assets needed
+  fonts:
+    - family: Dogica
+      fonts:
+        - asset: assets/fonts/dogica/dogica.ttf
+        - asset: assets/fonts/dogica/dogicabold.ttf
+          weight: 700
+    - family: DogicaPixel
+      fonts:
+        - asset: assets/fonts/dogica/dogicapixel.ttf
+        - asset: assets/fonts/dogica/dogicapixelbold.ttf
+          weight: 700

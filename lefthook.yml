@@ -1,0 +1,11 @@
+# Lefthook - git hooks manager
+#
+# Refer to usage guide: https://github.com/evilmartians/lefthook
+
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: "*.dart"
+      # fvm: format with the Dart pinned in .fvmrc, not whatever `dart` is on PATH.
+      run: fvm dart format {staged_files} && git add {staged_files}
