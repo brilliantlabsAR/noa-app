@@ -16,7 +16,7 @@ dependencies:
   # Material and Cupertino widgets (replace flutter/material.dart and
   # flutter/cupertino.dart since Flutter 3.47).
   material_ui: ^1.12.0
-  cupertino_ui: ^1.1.7
+  cupertino_ui: ^1.1.8
   # Pin to 1.x — do not take 2.x without a dedicated BLE migration.
   flutter_blue_plus: '>=1.36.8 <2.0.0'
   # 0.10: 0.8.x pins wire-gradle-plugin 4.9.3, which breaks on Gradle 9.
