@@ -74,7 +74,7 @@ void main() {
     );
     expect(
       PlayAiPackSettings.releaseTagFor(ModelId.imageEmbedding),
-      'mobile-clip-a976c173',
+      'mobile-clip-3095ca1d',
     );
     expect(
       PlayAiPackSettings.releaseTagFor(ModelId.textEmbedding),

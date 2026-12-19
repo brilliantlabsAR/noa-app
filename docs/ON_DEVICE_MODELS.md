@@ -923,13 +923,13 @@ Apple SDK `EmbeddingGemma.infer` returns `embedding_b64` (768 × float32 LE, ~4 
 
 **Dev Tools:** `VisionFrameLatencyPanel` shows per-frame latency, the last capture and its caption.
 
-### Captured-speech entities: GLiNEREL (`glinerel-v1`, iOS + Android)
+### Captured-speech entities: GLiNEREL (`glinerel-v1`, every build)
 
 With full on-device speech, GLiNEREL tags people, places and the links between them in what the user says (memory notes and conversation turns) on the phone, for English. The tags go to the server next to the text; other languages, and any line without tags, take the server's own extraction path. Tagging never runs on the realtime voice path.
 
 | | |
 |---|---|
-| Builds | Every build on iOS and Android (`GlinerelVoiceModel.inBuild`). Runs when the app language is English and the device supports full on-device speech (`CapturedSpeechNlp.isWanted`) |
+| Builds | Every build on iOS and Android (`GlinerelVoiceModel.inBuild`; Android SDK 0.7.2 or later). Runs when the app language is English and the device supports full on-device speech (`CapturedSpeechNlp.isWanted`) |
 | Model | `ModelId.glinerel`: `TheStageAI/GLiNEREL-72m` on the NPU, about 50 MB from Hugging Face, revision pinned on both platforms (`ModelConstants.glinerelIosRevision` / `glinerelAndroidRevision`); the loaded revision is sent as `model_rev` |
 | Loading | Last voice model (`kVasVoicePrefetchModelOrder`), row **Memory Tags** after Speaker Split, loaded and kept resident like Nemotron. A failed start never blocks voice. After the start, one short warm-up call loads the relation engine. A lost slot restarts it in the background (`retryGlinerelInBackground`) |
 | Modes | Dev Tools **On-device GLiNEREL (memory notes)**: **Off / Immediate / Later** (`UserPrefs.capturedSpeechNlpModeToken`). Default **Later**: tag only while the phone is idle (`GlinerelIdle`). **Immediate**: tag as soon as no conversation or Halo audio is on |

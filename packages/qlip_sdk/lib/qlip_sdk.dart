@@ -937,6 +937,35 @@ class NemotronStreamEvent {
   }
 }
 
+/// A change of the process's NPU session ([QlipSdk.npuSessionEvents]).
+/// Android only (AndroidSDK 0.7.2+).
+class NpuSessionEvent {
+  const NpuSessionEvent({
+    required this.kind,
+    required this.generation,
+    required this.recoverable,
+    required this.message,
+  });
+
+  /// `lost`, or `recovered` (a new session opened after a loss).
+  final String kind;
+
+  /// Sessions lost so far in this process.
+  final int generation;
+
+  /// After a loss: a new session can open at the next call. False when
+  /// losses keep coming (more than 3 a minute) or no session is left for
+  /// the process; the NPU models then work again only after an app restart.
+  final bool recoverable;
+
+  final String message;
+
+  @override
+  String toString() =>
+      'NpuSessionEvent($kind, generation: $generation, '
+      'recoverable: $recoverable)';
+}
+
 abstract final class QlipSdk {
   static const MethodChannel _channel = MethodChannel('qlip_sdk');
   static const EventChannel _progressChannel = EventChannel(
@@ -945,6 +974,55 @@ abstract final class QlipSdk {
   static const EventChannel _inferStreamChannel = EventChannel(
     'qlip_sdk/tts_stream',
   );
+  static const EventChannel _npuSessionChannel = EventChannel(
+    'qlip_sdk/npu_session',
+  );
+
+  /// NPU session losses, and the new session after each. The SDK retries
+  /// the hit call once on a new session by itself; this is for logs.
+  /// Android only (empty elsewhere).
+  static Stream<NpuSessionEvent> get npuSessionEvents {
+    if (!_isAndroid) {
+      return const Stream<NpuSessionEvent>.empty();
+    }
+    return _npuSessionChannel.receiveBroadcastStream().map((e) {
+      final m = e as Map<Object?, Object?>;
+      return NpuSessionEvent(
+        kind: (m['kind'] as String?) ?? 'lost',
+        generation: (m['generation'] as num?)?.toInt() ?? 0,
+        recoverable: m['recoverable'] != false,
+        message: (m['message'] as String?) ?? '',
+      );
+    });
+  }
+
+  /// The NPU session as the runtime reports it (`generation`, `open`,
+  /// `recoverable`, `buffers`, `dsp_maps`, `dsp_maps_max`, `dsp_evictions`,
+  /// `mapped_bytes`). Null on iOS or without the NPU runtime.
+  static Future<Map<String, dynamic>?> npuSessionState() async {
+    if (!_isAndroid) {
+      return null;
+    }
+    try {
+      final r = await _channel.invokeMethod<Map<Object?, Object?>>(
+        'npuSessionState',
+      );
+      return r?.map((k, v) => MapEntry(k.toString(), v));
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// A text report for a support chat: [appHeader], the device and chip,
+  /// the loaded models, the SDK's last events and its recent log lines.
+  /// Inputs appear as shapes only, never text. iOS and Android.
+  static Future<String> debugReport({String? appHeader}) async {
+    final result = await _channel.invokeMethod<String>('debugReport', {
+      'app_header': appHeader,
+      'skip_compute_plans': false,
+    });
+    return result ?? '';
+  }
 
   /// Engine delivery preference.
   ///

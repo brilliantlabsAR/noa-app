@@ -14,10 +14,8 @@ import 'package:noa/services/voice/session_connect_model_gate.dart';
 void main() {
   tearDown(() => GlinerelVoiceModel.inBuildOverride = null);
 
-  group('which builds carry GLiNEREL', () {
-    test('every build, iOS and Android', () {
-      expect(GlinerelVoiceModel.inBuild, isTrue);
-    });
+  test('every build carries GLiNEREL (iOS and Android)', () {
+    expect(GlinerelVoiceModel.inBuild, isTrue);
   });
 
   group('GLiNEREL in the voice set', () {

@@ -45,6 +45,7 @@ import 'package:noa/features/library/widgets/speaker_lab_debug_panel.dart';
 import 'package:noa/features/library/widgets/voice_pipeline_mode_selector.dart';
 import 'package:noa/features/library/widgets/smart_turn_lab_panel.dart';
 import 'package:noa/features/library/widgets/turn_patience_panel.dart';
+import 'package:noa/features/library/widgets/sdk_debug_report_row.dart';
 import 'package:noa/features/library/widgets/voice_turn_latency_panel.dart';
 import 'package:noa/features/library/widgets/wake_word_test_widget.dart';
 import 'package:noa/features/library/widgets/whisper_silence_lab_panel.dart';
@@ -259,6 +260,8 @@ class _DeveloperToolsPageState extends ConsumerState<DeveloperToolsPage> {
                 _buildFirmwareSection(context, ref),
                 if (VasCapability.isPlatformSupported())
                   _buildAiConfigSection(context, ref),
+                if (VasCapability.isPlatformSupported())
+                  const SdkDebugReportRow(),
                 // ── Heavy tools: collapsed, not built until opened ────
                 if (VasCapability.isPlatformSupported())
                   const CollapsibleContainer(

@@ -64,7 +64,7 @@ void main() {
     });
 
     test('model_rev is the short pinned commit per platform', () {
-      expect(GlinerelV1.modelRevFor(GlinerelV1.platformAndroid), '4a87f6c');
+      expect(GlinerelV1.modelRevFor(GlinerelV1.platformAndroid), '97796e0');
       expect(GlinerelV1.modelRevFor(GlinerelV1.platformIos), 'a9e63d6');
     });
   });
@@ -84,7 +84,7 @@ void main() {
         ],
       )!;
       expect(block['model'], 'TheStageAI/GLiNEREL-72m');
-      expect(block['model_rev'], '4a87f6c');
+      expect(block['model_rev'], '97796e0');
       expect(block['platform'], 'android');
       expect(block['labels_version'], 'glinerel-v1');
       final entity = (block['entities'] as List).single as Map;

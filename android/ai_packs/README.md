@@ -28,9 +28,10 @@ done
 ln -sfn "$V/v3/play_assets/thestageai_models_lfm_vl" thestageai_models_lfm_vl
 ln -sfn "$V/v4/play_assets/thestageai_models_embedding_gemma" thestageai_models_embedding_gemma
 for m in thestageai_models_whisper thestageai_models_phonon thestageai_models_wake_word \
-  thestageai_models_nemotron_diarization thestageai_models_mobile_clip; do
+  thestageai_models_nemotron_diarization; do
   ln -sfn "$V/v5/play_assets/$m" "$m"
 done
+ln -sfn "$V/v6/play_assets/thestageai_models_mobile_clip" thestageai_models_mobile_clip
 ```
 
 Instead of the links, `play.assets.dir=<folder>` in `android/local.properties` points every module at one folder, which must then contain **all** the modules above.

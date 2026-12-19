@@ -26,7 +26,11 @@ abstract final class PlayAiPackSettings {
   /// Wake word and CLIP keep a `cpu` bundle for `#group_other`.
   static const String wakeWordReleaseTag = 'wake-word-f5e45a9a';
   static const String nemotronReleaseTag = 'nemotron-3a954c89';
-  static const String clipReleaseTag = 'mobile-clip-a976c173';
+
+  /// MobileCLIP2: the AndroidSDK 0.7.2 pin 3095ca1d (staged in v6). Its
+  /// `#group_tensor_g5` folder is the Pixel 10 NPU bundle (was `cpu`); the
+  /// hexrt and cpu bytes are the same as a976c173.
+  static const String clipReleaseTag = 'mobile-clip-3095ca1d';
 
   /// EmbeddingGemma 300m (not EmbeddingGemma 2): same model, one `hexrt`
   /// bundle at the 0.6.0 pin 4c6f7f76.

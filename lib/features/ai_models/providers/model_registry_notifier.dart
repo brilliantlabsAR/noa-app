@@ -24,6 +24,7 @@ import 'package:noa/features/ai_models/models/model_status.dart';
 import 'package:noa/features/ai_models/models/voice_language.dart';
 import 'package:noa/features/ai_models/services/model_storage_planner.dart';
 import 'package:noa/features/ai_models/services/model_update_service.dart';
+import 'package:noa/features/ai_models/services/npu_session_log.dart';
 import 'package:noa/features/ai_models/models/play_ai_pack_settings.dart';
 import 'package:noa/features/ai_models/models/vas_platform_model_settings.dart';
 import 'package:noa/features/ai_models/services/ai_pack_confirmation_bridge.dart';
@@ -236,6 +237,7 @@ class ModelRegistry extends _$ModelRegistry
         await QlipSdk.initialize(apiToken: NoaEnvConstants.theStageApiToken);
       }
       await QlipLifecycleAdapter.configureAfterInitialize();
+      NpuSessionLog.start();
       unawaited(_removeRetiredNeuTts());
       if (Platform.isAndroid) {
         await OnDeviceAiCapability.refreshAndroidHardwareProbe();
