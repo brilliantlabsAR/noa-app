@@ -22,7 +22,9 @@ typedef AppCheckTokenSource = Future<String?> Function();
 ///
 /// The SDK caches the token and refreshes it before it expires, so most
 /// requests read it from memory. After a failure the same reason is reused
-/// for [retryAfterFailure] instead of asking the SDK again on every request.
+/// for [firstRetryAfterFailure] (a first attestation often fails once and
+/// then works), and for [retryAfterFailure] after failures in a row, instead
+/// of asking the SDK again on every request.
 class AppCheckInterceptor extends Interceptor {
   AppCheckInterceptor({
     AppCheckTokenSource? tokenSource,
@@ -40,6 +42,7 @@ class AppCheckInterceptor extends Interceptor {
   /// First attestation on a new install can take a few seconds; after that
   /// the token comes from the SDK's cache.
   static const Duration tokenTimeout = Duration(seconds: 10);
+  static const Duration firstRetryAfterFailure = Duration(seconds: 10);
   static const Duration retryAfterFailure = Duration(minutes: 1);
 
   final AppCheckTokenSource _tokenSource;
@@ -50,6 +53,7 @@ class AppCheckInterceptor extends Interceptor {
   Future<({String? token, String? error})>? _inFlight;
   String? _lastError;
   DateTime? _lastErrorAt;
+  int _failuresInARow = 0;
 
   static Future<bool>? _activation;
 
@@ -78,6 +82,14 @@ class AppCheckInterceptor extends Interceptor {
             : const AppleAppAttestProvider(),
       );
       _log.info('App Check active (debug provider: $debug)');
+      // Start the first attestation now, so it is done (or has failed once)
+      // before the first sign-in. Requests still fetch their own token.
+      unawaited(
+        FirebaseAppCheck.instance.getToken().then<void>(
+          (_) {},
+          onError: (Object e) => _log.info('App Check warm-up failed: $e'),
+        ),
+      );
       return true;
     } catch (e) {
       _log.warning('App Check activation failed: $e');
@@ -109,8 +121,16 @@ class AppCheckInterceptor extends Interceptor {
 
   Future<({String? token, String? error})> _current() {
     final failedAt = _lastErrorAt;
-    if (failedAt != null && _now().difference(failedAt) < retryAfterFailure) {
-      return Future.value((token: null, error: _lastError));
+    final wait = _failuresInARow > 1
+        ? retryAfterFailure
+        : firstRetryAfterFailure;
+    if (failedAt != null) {
+      final sinceFailure = _now().difference(failedAt);
+      // A clock moved backward makes the gap negative: ask again rather than
+      // reuse the failure until the clock catches up.
+      if (!sinceFailure.isNegative && sinceFailure < wait) {
+        return Future.value((token: null, error: _lastError));
+      }
     }
     return _inFlight ??= _fetch().whenComplete(() => _inFlight = null);
   }
@@ -123,6 +143,7 @@ class AppCheckInterceptor extends Interceptor {
       }
       _lastError = null;
       _lastErrorAt = null;
+      _failuresInARow = 0;
       return (token: token, error: null);
     } catch (e) {
       return _failed(
@@ -142,6 +163,7 @@ class AppCheckInterceptor extends Interceptor {
     }
     _lastError = reason;
     _lastErrorAt = _now();
+    _failuresInARow++;
     return (token: null, error: reason);
   }
 
@@ -185,6 +207,33 @@ class AppCheckInterceptor extends Interceptor {
     }
     if (text.contains('not supported') || text.contains('unsupported')) {
       return 'app_attest_unsupported';
+    }
+    return _appAttestReason(text);
+  }
+
+  /// The iOS plugin drops the native error code on the way to Dart, but the
+  /// message keeps the SDK's failure reason: Apple's DeviceCheck error name
+  /// when the App Attest service failed, or the HTTP status when Firebase
+  /// refused the exchange.
+  static String _appAttestReason(String text) {
+    if (text.contains('dcerrorserverunavailable')) {
+      return 'app_attest_server_unavailable';
+    }
+    if (text.contains('dcerrorinvalidkey')) {
+      return 'app_attest_invalid_key';
+    }
+    if (text.contains('dcerrorinvalidinput')) {
+      return 'app_attest_invalid_input';
+    }
+    if (text.contains('dcerrorunknownsystemfailure')) {
+      return 'app_attest_system_failure';
+    }
+    final status = RegExp(r'http status code: (\d{3})').firstMatch(text);
+    if (status != null) {
+      return 'app_attest_http_${status.group(1)}';
+    }
+    if (text.contains('keychain')) {
+      return 'app_attest_keychain';
     }
     return 'app_attest_failed';
   }

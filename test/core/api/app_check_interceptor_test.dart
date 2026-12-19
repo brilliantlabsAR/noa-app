@@ -44,13 +44,13 @@ void main() {
       expect(headers[AppCheckInterceptor.errorHeader], 'no_token');
     });
 
-    test('reuses a failure for a minute, then asks again', () async {
+    test('asks again soon after a first failure, then waits longer', () async {
       var calls = 0;
       var now = DateTime(2026, 12, 11, 10);
       final interceptor = AppCheckInterceptor(
         tokenSource: () async {
           calls++;
-          if (calls == 1) {
+          if (calls <= 2) {
             throw FirebaseException(
               plugin: 'firebase_app_check',
               message: 'Integrity API error (-1): API_NOT_AVAILABLE',
@@ -63,18 +63,57 @@ void main() {
         now: () => now,
       );
 
-      expect(
-        (await _headersFor(interceptor))[AppCheckInterceptor.errorHeader],
-        'play_integrity_failed',
-      );
-      now = now.add(const Duration(seconds: 30));
-      expect(
-        (await _headersFor(interceptor))[AppCheckInterceptor.errorHeader],
-        'play_integrity_failed',
-      );
+      Future<String?> errorNow() async =>
+          (await _headersFor(interceptor))[AppCheckInterceptor.errorHeader]
+              as String?;
+
+      expect(await errorNow(), 'play_integrity_failed');
+      now = now.add(const Duration(seconds: 5));
+      expect(await errorNow(), 'play_integrity_failed');
       expect(calls, 1);
 
+      // A first failure is reused only briefly.
+      now = now.add(AppCheckInterceptor.firstRetryAfterFailure);
+      expect(await errorNow(), 'play_integrity_failed');
+      expect(calls, 2);
+
+      // A second failure in a row is reused for the longer wait.
+      now = now.add(const Duration(seconds: 30));
+      expect(await errorNow(), 'play_integrity_failed');
+      expect(calls, 2);
+
       now = now.add(AppCheckInterceptor.retryAfterFailure);
+      expect(
+        (await _headersFor(interceptor))[AppCheckInterceptor.tokenHeader],
+        'tok',
+      );
+      expect(calls, 3);
+    });
+
+    test('asks again when the clock moved backward', () async {
+      var calls = 0;
+      var now = DateTime(2026, 12, 11, 10);
+      final interceptor = AppCheckInterceptor(
+        tokenSource: () async {
+          calls++;
+          if (calls == 1) {
+            throw FirebaseException(
+              plugin: 'firebase_app_check',
+              message: 'Attestation failed',
+            );
+          }
+          return 'tok';
+        },
+        isAndroid: false,
+        usesDebugProvider: false,
+        now: () => now,
+      );
+
+      expect(
+        (await _headersFor(interceptor))[AppCheckInterceptor.errorHeader],
+        'app_attest_failed',
+      );
+      now = now.subtract(const Duration(hours: 1));
       expect(
         (await _headersFor(interceptor))[AppCheckInterceptor.tokenHeader],
         'tok',
@@ -154,6 +193,48 @@ void main() {
       expect(reason(firebase('Attestation failed')), 'app_attest_failed');
     });
 
+    test('iOS App Attest failures keep the SDK failure reason', () {
+      const prefix =
+          'The operation couldn’t be completed. Failed to attest the '
+          'validity of the generated cryptographic key '
+          '(`attestKey:clientDataHash:completionHandler:`); keyId.length = 44, '
+          'clientDataHash = AbC1/+=, systemVersion = 26.2; ';
+      expect(
+        reason(
+          firebase(
+            '${prefix}DCErrorServerUnavailable - An error that indicates a '
+            'failed attempt to contact the App Attest service during an '
+            'attestation.',
+          ),
+        ),
+        'app_attest_server_unavailable',
+      );
+      expect(
+        reason(firebase('${prefix}DCErrorInvalidKey - An error caused by a')),
+        'app_attest_invalid_key',
+      );
+      expect(
+        reason(firebase('${prefix}DCErrorInvalidInput - An error code')),
+        'app_attest_invalid_input',
+      );
+      expect(
+        reason(firebase('${prefix}DCErrorUnknownSystemFailure - A failure')),
+        'app_attest_system_failure',
+      );
+      expect(
+        reason(
+          firebase(
+            'The operation couldn’t be completed. The server responded with '
+            'an error:\n - URL: https://firebaseappcheck.googleapis.com/v1/'
+            'projects/x/apps/y:exchangeAppAttestAttestation\n'
+            ' - HTTP status code: 403\n - Response body: {}',
+          ),
+        ),
+        'app_attest_http_403',
+      );
+      expect(reason(firebase('Keychain access error.')), 'app_attest_keychain');
+    });
+
     test('debug provider failures are named as such', () {
       expect(
         reason(
@@ -173,6 +254,9 @@ void main() {
         reason(firebase('unsupported')),
         reason(firebase('x'), debug: true),
         reason(firebase('PLAY_SERVICES_NOT_FOUND'), isAndroid: true),
+        reason(firebase('DCErrorServerUnavailable')),
+        reason(firebase('DCErrorUnknownSystemFailure')),
+        reason(firebase('HTTP status code: 503')),
       ];
       for (final r in reasons) {
         expect(r, matches(RegExp(r'^[a-z0-9_]{1,40}$')));
