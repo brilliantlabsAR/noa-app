@@ -12,7 +12,7 @@ class DeviceFirmwareVersions {
   // Local firmware versions
   static const String frameFirmwareVersion = "v25.080.0838";
 
-  static const String haloFirmwareVersion = "0.8.35";
+  static const String haloFirmwareVersion = "0.8.36";
 
   // Dynamic script version loaded from Lua module (frame_msg side)
   static String _scriptVersion = "unknown";
