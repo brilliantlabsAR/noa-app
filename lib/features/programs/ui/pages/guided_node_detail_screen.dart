@@ -6,6 +6,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:noa/features/programs/simple/simple_execution_results_provider.dart';
+import 'package:noa/features/programs/simple/simple_execution_state_provider.dart';
+import 'package:noa/features/programs/guided/widgets/step_run_button.dart';
 import 'package:noa/features/programs/utils/graph_auto_wire_live_result.dart';
 import 'package:noa/core/constants/program_constants.dart';
 import 'package:noa/core/storage/mini_app_node_secrets.dart';
@@ -304,6 +306,10 @@ class _GuidedNodeDetailScreenState extends ConsumerState<GuidedNodeDetailScreen>
     }
   }
 
+  void _onStopRun() {
+    ref.read(simpleExecutionStateNotifierProvider.notifier).stopExecution();
+  }
+
   void _onCancel() {
     _debounce?.cancel();
     if (mounted) {
@@ -348,6 +354,12 @@ class _GuidedNodeDetailScreenState extends ConsumerState<GuidedNodeDetailScreen>
     final tempNode = widget.node.copyWith(config: _workingConfig);
 
     final dividerColor = ProgramTheme.divider(context);
+    // A run of this app started anywhere (editor Run, voice, this screen).
+    final appRunning = ref.watch(
+      simpleExecutionStateNotifierProvider.select(
+        (s) => s.isRunning && s.programId == widget.programId,
+      ),
+    );
 
     return Scaffold(
       backgroundColor: ProgramTheme.sheetBackground(context),
@@ -359,40 +371,26 @@ class _GuidedNodeDetailScreenState extends ConsumerState<GuidedNodeDetailScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ── Title ──────────────────────────────────────────────────────
+            // Title centred between two equal 40 px slots; the right one holds
+            // the run control, so its ring has room and never clips.
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Stack(
-                alignment: Alignment.center,
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Row(
                 children: [
-                  // Title — centred
-                  Text(
-                    name,
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.title(context, fontSize: 16),
+                  const SizedBox(width: StepRunButton.size),
+                  Expanded(
+                    child: Text(
+                      name,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.title(context, fontSize: 15),
+                    ),
                   ),
-                  // ▷ Run button — right-aligned
-                  Positioned(
-                    right: 0,
-                    child: _isRunningNode
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.primary,
-                            ),
-                          )
-                        : IconButton(
-                            onPressed: _onRunNode,
-                            icon: const Icon(
-                              Icons.play_circle_outline_rounded,
-                              size: 22,
-                            ),
-                            color: AppColors.primary,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            tooltip: GuidedUiStrings.testRunTooltip,
-                          ),
+                  StepRunButton(
+                    isRunning: _isRunningNode || appRunning,
+                    onRun: _onRunNode,
+                    onStop: _onStopRun,
                   ),
                 ],
               ),

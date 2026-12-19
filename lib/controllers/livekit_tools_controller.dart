@@ -81,7 +81,8 @@ class LivekitToolsController extends _$LivekitToolsController {
         'run_mini_app',
         _agentOnly(room, 'run_mini_app', (RpcInvocationData data) async {
           final overlay = ref.read(chatOverlayNotifierProvider.notifier);
-          overlay.beginBackgroundToolSession();
+          // Keep an open chat open: the run shows as a status chip in it.
+          overlay.beginBackgroundToolSession(collapseOpenChat: false);
           try {
             return await service.runMiniApp(data.payload);
           } finally {

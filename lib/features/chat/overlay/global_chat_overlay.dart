@@ -27,6 +27,7 @@ import 'package:noa/services/app_overlay_manager.dart';
 import 'package:noa/services/conversation_coordinator.dart';
 import 'package:noa/features/chat/widgets/floating_chat_bubble.dart';
 import 'package:noa/features/chat/widgets/agent_voice_unavailable_hint.dart';
+import 'package:noa/features/chat/widgets/mini_app_run_chip.dart';
 import 'package:noa/features/chat/widgets/capture_speaker_label.dart';
 import 'package:noa/features/chat/widgets/user_listening_bubble.dart';
 import 'package:noa/features/chat/widgets/user_send_status_hint.dart';
@@ -706,7 +707,24 @@ class _GlobalChatOverlayState extends ConsumerState<GlobalChatOverlay>
     }
     _previousKeyboardHeight = keyboardHeight;
 
-    return ExpandedChatView(child: _buildMessagesList(keyboardHeight));
+    final bounds = ref.watch(pageBoundsProvider);
+    final headerHeight =
+        bounds.headerRect?.bottom ??
+        HeaderSystem.calculateTotalHeaderHeight(context);
+    return ExpandedChatView(
+      child: Stack(
+        children: [
+          Positioned.fill(child: _buildMessagesList(keyboardHeight)),
+          // A mini app Noa started from this chat: say so, with a way to it.
+          Positioned(
+            top: headerHeight,
+            left: 0,
+            right: 0,
+            child: const MiniAppRunChip(),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildMessagesList(double keyboardHeight) {
