@@ -37,6 +37,10 @@ import 'package:noa/features/programs/providers/published_programs_provider.dart
 import 'package:noa/features/programs/providers/quick_build_plans_provider.dart';
 import 'package:noa/features/programs/providers/run_popup_open_provider.dart';
 import 'package:noa/features/programs/providers/run_popup_request_provider.dart';
+import 'package:noa/features/programs/providers/store_install_provider.dart';
+import 'package:noa/features/library/widgets/store_install_feedback.dart';
+import 'package:noa/features/library/widgets/store_install_flight.dart';
+import 'package:noa/features/library/widgets/store_install_progress.dart';
 import 'package:noa/features/programs/services/program_record_ensurer.dart';
 import 'package:noa/features/programs/services/programs_cloud_service.dart';
 import 'package:noa/features/programs/services/programs_publish_service.dart';
@@ -81,6 +85,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
   final Set<String> _ownedPublishedIds = {};
   // Store programIds currently being installed → shows progress overlay.
   final Set<String> _installingIds = {};
+
+  /// Store cards by program id, so an installed one can fly from where it is.
+  final Map<String, GlobalKey> _storeCardKeys = {};
+  final Map<String, int> _storeCardColorIndex = {};
+
+  /// Bumped when an app lands in the Library tab: the tab gives a bounce.
+  int _libraryTabBump = 0;
+
+  /// How long an installed app's card stays checked before it flies.
+  static const Duration _installDoneHold = Duration(milliseconds: 520);
+
+  /// How long the new app's card is pointed out once Library is open.
+  static const Duration _newAppHighlight = Duration(seconds: 3);
   @override
   bool get wantKeepAlive => true;
 
@@ -292,32 +309,41 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
             right: 24,
             child: KeyedSubtree(
               key: ref.read(coachMarkKeysProvider).miniAppsTabsRowKey,
-              child: SlidingPillSegmentedControl<bool>(
-                selected: _showLibrary,
-                onSelected: (showLibrary) {
-                  if (!showLibrary && _showLibrary) {
-                    unawaited(
-                      ref
-                          .read(publishedProgramsCatalogProvider.notifier)
-                          .refreshInBackground(),
-                    );
-                  }
-                  setState(() => _showLibrary = showLibrary);
-                },
-                segments: [
-                  PillSegment<bool>(
-                    value: true,
-                    label: 'Library',
-                    iconBuilder: (color) =>
-                        Icon(Icons.apps_rounded, size: 18, color: color),
-                  ),
-                  PillSegment<bool>(
-                    value: false,
-                    label: 'Store',
-                    iconBuilder: (color) =>
-                        Icon(Icons.storefront_outlined, size: 18, color: color),
-                  ),
-                ],
+              child: LibraryTabBounce(
+                bump: _libraryTabBump,
+                child: SlidingPillSegmentedControl<bool>(
+                  selected: _showLibrary,
+                  onSelected: (showLibrary) {
+                    if (showLibrary && !_showLibrary) {
+                      _clearNewAppHighlightSoon();
+                    }
+                    if (!showLibrary && _showLibrary) {
+                      unawaited(
+                        ref
+                            .read(publishedProgramsCatalogProvider.notifier)
+                            .refreshInBackground(),
+                      );
+                    }
+                    setState(() => _showLibrary = showLibrary);
+                  },
+                  segments: [
+                    PillSegment<bool>(
+                      value: true,
+                      label: 'Library',
+                      iconBuilder: (color) =>
+                          Icon(Icons.apps_rounded, size: 18, color: color),
+                    ),
+                    PillSegment<bool>(
+                      value: false,
+                      label: 'Store',
+                      iconBuilder: (color) => Icon(
+                        Icons.storefront_outlined,
+                        size: 18,
+                        color: color,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -581,12 +607,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
     Program program,
     int index,
   ) {
-    return ProgramGridCard(
-      program: program,
-      mode: ProgramGridCardMode.store,
-      colorIndex: index,
-      onTap: () => _openStoreInfoSheet(context, program),
-      onLongPress: () => _openStoreInfoSheet(context, program),
+    _storeCardColorIndex[program.id] = index;
+    return KeyedSubtree(
+      key: _storeCardKeys.putIfAbsent(program.id, GlobalKey.new),
+      child: StoreInstallProgress(
+        storeProgramId: program.id,
+        child: ProgramGridCard(
+          program: program,
+          mode: ProgramGridCardMode.store,
+          colorIndex: index,
+          onTap: () => _openStoreInfoSheet(context, program),
+          onLongPress: () => _openStoreInfoSheet(context, program),
+        ),
+      ),
     ).animate().fadeIn(duration: 250.ms, curve: Curves.easeOut);
   }
 
@@ -735,8 +768,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
   }) async {
     // Show installing progress on the store card.
     setState(() => _installingIds.add(storeProgram.id));
+    final installs = ref.read(storeInstallProvider.notifier);
+    Program? installed;
     try {
-      await _doInstallProgram(
+      installed = await _doInstallProgram(
         context,
         storeProgram,
         openEditor: openEditor,
@@ -746,15 +781,93 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       if (mounted) {
         setState(() => _installingIds.remove(storeProgram.id));
       }
+      if (installed == null || openEditor) {
+        installs.clear(storeProgram.id);
+      }
+    }
+    if (installed != null && !openEditor && mounted) {
+      await _landInLibrary(storeProgram, installed);
     }
   }
 
-  Future<void> _doInstallProgram(
+  /// Done: the card shows its check, lifts out of the store and flies into
+  /// the Library tab, which bounces; Library then points the app out.
+  Future<void> _landInLibrary(Program storeProgram, Program installed) async {
+    HapticFeedback.mediumImpact();
+    await Future<void>.delayed(_installDoneHold);
+    if (!mounted) {
+      return;
+    }
+    final from = _onScreenRect(_storeCardKeys[storeProgram.id]);
+    final to = _libraryTabRect();
+    final card = ProgramGridCard(
+      program: storeProgram,
+      mode: ProgramGridCardMode.store,
+      colorIndex: _storeCardColorIndex[storeProgram.id] ?? 0,
+    );
+    // The grid closes the gap while the card is in the air.
+    ref
+        .read(publishedProgramsCatalogProvider.notifier)
+        .removeProgram(storeProgram.id);
+    ref.read(storeInstallProvider.notifier).clear(storeProgram.id);
+    _storeCardKeys.remove(storeProgram.id);
+    if (from != null && to != null) {
+      await StoreInstallFlight.fly(
+        context: context,
+        from: from,
+        to: to,
+        card: card,
+      );
+    }
+    if (!mounted) {
+      return;
+    }
+    HapticFeedback.lightImpact();
+    setState(() => _libraryTabBump++);
+    ref.read(recentlyInstalledProgramProvider.notifier).set(installed.id);
+  }
+
+  /// [key]'s widget in global coordinates, when any of it is on screen.
+  Rect? _onScreenRect(GlobalKey? key) {
+    final box = key?.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !box.attached) {
+      return null;
+    }
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    final screen = Offset.zero & MediaQuery.sizeOf(context);
+    return rect.overlaps(screen) ? rect : null;
+  }
+
+  /// The Library half of the Library / Store switch.
+  Rect? _libraryTabRect() {
+    final row = _onScreenRect(
+      ref.read(coachMarkKeysProvider).miniAppsTabsRowKey,
+    );
+    if (row == null) {
+      return null;
+    }
+    return Rect.fromLTWH(row.left, row.top, row.width / 2, row.height);
+  }
+
+  void _clearNewAppHighlightSoon() {
+    if (ref.read(recentlyInstalledProgramProvider) == null) {
+      return;
+    }
+    Future<void>.delayed(_newAppHighlight, () {
+      if (mounted) {
+        ref.read(recentlyInstalledProgramProvider.notifier).clear();
+      }
+    });
+  }
+
+  /// The installed copy, or null when the user cancelled or it failed.
+  Future<Program?> _doInstallProgram(
     BuildContext context,
     Program storeProgram, {
     bool openEditor = false,
     VersionSnapshot? versionOverride,
   }) async {
+    final installs = ref.read(storeInstallProvider.notifier);
     String finalName = storeProgram.name;
 
     // Check for duplicate name
@@ -762,7 +875,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
     if (notifier.isNameDuplicate(finalName)) {
       final newName = await _showRenameDialog(context, finalName);
       if (newName == null) {
-        return; // User cancelled rename
+        return null; // User cancelled rename
       }
       finalName = newName;
     }
@@ -775,7 +888,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
           duration: const Duration(seconds: 4),
         );
       }
-      return;
+      return null;
     }
 
     Program? installedToSave;
@@ -783,6 +896,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       _log.info(
         'Installing store program via download API id=${storeProgram.id}',
       );
+      installs.set(storeProgram.id, StoreInstallStage.adding);
       var row = await ref
           .read(programsRepositoryProvider)
           .downloadProgram(storeProgram.id);
@@ -816,6 +930,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
 
       _log.info('Installed program from store (id=$serverId, nodes copied).');
       notifier.addProgram(installedToSave);
+      installs.set(storeProgram.id, StoreInstallStage.fetchingSteps);
       try {
         await ref
             .read(programNodesNotifierProvider.notifier)
@@ -823,20 +938,22 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       } catch (syncErr) {
         _log.warning('Post-install node sync failed (non-fatal): $syncErr');
       }
+      installs.set(storeProgram.id, StoreInstallStage.done);
     } catch (e) {
       _log.severe('Failed to install program from store: $e');
       if (context.mounted) {
         LocalNotification.showError(
-          '❌ Install failed: could not save to cloud. Please try again.',
+          'Install failed: could not save to cloud. Please try again.',
           duration: const Duration(seconds: 5),
         );
       }
-      return;
+      return null;
     }
 
     if (openEditor && context.mounted) {
       context.push(RouteConstants.getProgramEditorRoute(installedToSave.id));
     }
+    return installedToSave;
   }
 
   Widget _buildEmbeddedPrograms(BuildContext context, String searchQuery) {
@@ -864,6 +981,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
     ];
     final isHydrating =
         isProgramsLoading || hydrationStates.any((s) => s.isLoading);
+
+    // The app just installed from the store, pointed out once.
+    final newAppId = ref.watch(recentlyInstalledProgramProvider);
 
     // Keep Store catalog warm so fork update badges can compare versions.
     ref.watch(publishedProgramsCatalogProvider);
@@ -1058,12 +1178,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
             itemBuilder: (context, index) {
               final program = filteredPrograms[index];
               final latestStoreVersion = _latestStoreVersionFor(program);
-              return ProgramLibraryGridCard(
+              final card = ProgramLibraryGridCard(
                 colorIndex: index,
                 program: program,
                 latestStoreVersion: latestStoreVersion,
                 onDelete: () => _deleteProgram(context, program),
               );
+              return program.id == newAppId ? NewAppGlow(child: card) : card;
             },
           ),
       ],
