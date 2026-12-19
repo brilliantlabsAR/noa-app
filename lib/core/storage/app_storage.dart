@@ -33,6 +33,9 @@ class AppStorage {
     return _instance!;
   }
 
+  /// Whether [init] has finished (false in widget tests).
+  static bool get isReady => _instance != null;
+
   /// Initialize MMKV. Call once at app startup before runApp().
   /// Shared so concurrent callers (main + an early FCM push) await one init
   /// instead of both passing the null check and initializing MMKV twice.

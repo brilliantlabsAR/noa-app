@@ -1,7 +1,15 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:noa/core/constants/app_constants.dart';
+import 'package:noa/core/storage/app_storage.dart';
+import 'package:noa/core/storage/storage_keys.dart';
+import 'package:noa/features/programs/constants/quick_build_strings.dart';
+import 'package:noa/features/programs/models/quick_build_plan.dart';
+import 'package:noa/features/programs/ui/widgets/quick_build/quick_build_flow.dart';
+import 'package:noa/widgets/sliding_pill_segmented_control.dart';
 import 'package:noa/features/programs/theme/program_theme.dart';
 import 'package:noa/core/theme/retro_animations.dart';
 import 'package:noa/features/programs/models/program_models.dart';
@@ -11,12 +19,22 @@ import 'package:noa/widgets/components/base_input.dart';
 import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/core/theme/app_typography.dart';
 
+/// The new app, plus the Quick answers when it was made in Quick mode.
+class ProgramCreationResult {
+  const ProgramCreationResult({required this.program, this.quickPlan});
+
+  final Program program;
+  final QuickBuildPlan? quickPlan;
+}
+
+enum _BuildMode { quick, studio }
+
 class ProgramCreationModal extends ConsumerStatefulWidget {
   const ProgramCreationModal({super.key});
 
-  static Future<Program?> show(BuildContext context) {
+  static Future<ProgramCreationResult?> show(BuildContext context) {
     final theme = Theme.of(context);
-    return showModalBottomSheet<Program>(
+    return showModalBottomSheet<ProgramCreationResult>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
@@ -62,6 +80,12 @@ class _ProgramCreationModalState extends ConsumerState<ProgramCreationModal> {
   ];
 
   int _selectedColor = _presetColors.first;
+  _BuildMode _mode =
+      AppStorage.isReady &&
+          AppStorage.instance.getString(StorageKeys.miniAppBuildMode) ==
+              _BuildMode.studio.name
+      ? _BuildMode.studio
+      : _BuildMode.quick;
   bool _canCreate = false;
   String? _nameError;
   String? _descriptionError;
@@ -100,6 +124,56 @@ class _ProgramCreationModalState extends ConsumerState<ProgramCreationModal> {
     super.dispose();
   }
 
+  void _setMode(_BuildMode mode) {
+    if (mode == _mode) {
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _mode = mode);
+    if (!AppStorage.isReady) {
+      return;
+    }
+    unawaited(
+      AppStorage.instance.setString(StorageKeys.miniAppBuildMode, mode.name),
+    );
+  }
+
+  Program _newProgram(String name, String description) {
+    final now = DateTime.now();
+    return Program(
+      id: now.millisecondsSinceEpoch.toString(),
+      name: name,
+      description: description,
+      icon: _defaultIcon,
+      color: _selectedColor,
+      active: true,
+      favorite: false,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  String _duplicateNameError(String name) =>
+      'An app named "$name" already exists!';
+
+  /// Quick mode: the task is the description. Returns a name error or null.
+  String? _createQuickProgram(QuickBuildPlan plan, String name) {
+    final isDuplicate = ref
+        .read(programsNotifierProvider.notifier)
+        .isNameDuplicate(name);
+    if (isDuplicate) {
+      return _duplicateNameError(name);
+    }
+    Navigator.pop(
+      context,
+      ProgramCreationResult(
+        program: _newProgram(name, plan.task),
+        quickPlan: plan,
+      ),
+    );
+    return null;
+  }
+
   void _createProgram() {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -113,9 +187,7 @@ class _ProgramCreationModalState extends ConsumerState<ProgramCreationModal> {
 
     if (isDuplicate || description.isEmpty) {
       setState(() {
-        _nameError = isDuplicate
-            ? 'An app named "$name" already exists!'
-            : null;
+        _nameError = isDuplicate ? _duplicateNameError(name) : null;
         _descriptionError = description.isEmpty
             ? 'Add a short description of what your app does.'
             : null;
@@ -125,17 +197,7 @@ class _ProgramCreationModalState extends ConsumerState<ProgramCreationModal> {
 
     Navigator.pop(
       context,
-      Program(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        name: name,
-        description: description,
-        icon: _defaultIcon,
-        color: _selectedColor,
-        active: true,
-        favorite: false,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      ),
+      ProgramCreationResult(program: _newProgram(name, description)),
     );
   }
 
@@ -181,8 +243,17 @@ class _ProgramCreationModalState extends ConsumerState<ProgramCreationModal> {
                 child: Column(
                   children: [
                     _buildHeader(),
-                    Expanded(child: _buildScrollableContent()),
-                    _buildFooter(),
+                    if (_mode == _BuildMode.quick)
+                      Expanded(
+                        child: QuickBuildFlow(
+                          onCancel: () => Navigator.pop(context),
+                          onDone: _createQuickProgram,
+                        ),
+                      )
+                    else ...[
+                      Expanded(child: _buildScrollableContent()),
+                      _buildFooter(),
+                    ],
                     // Keyboard spacer — animates footer up when keyboard appears
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 150),
@@ -221,13 +292,31 @@ class _ProgramCreationModalState extends ConsumerState<ProgramCreationModal> {
           Text(
             'CREATE NEW APP',
             style: ProgramTheme.sheetTitle(context).copyWith(
-              fontSize: AppConstants.getTitleSize(context),
+              fontSize: AppConstants.getResponsiveFontSize(16, context),
               letterSpacing: 1.1,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 14),
+          SlidingPillSegmentedControl<_BuildMode>(
+            segments: const [
+              PillSegment(
+                value: _BuildMode.quick,
+                label: QuickBuildStrings.modeQuick,
+              ),
+              PillSegment(
+                value: _BuildMode.studio,
+                label: QuickBuildStrings.modeStudio,
+              ),
+            ],
+            selected: _mode,
+            onSelected: _setMode,
+          ),
+          const SizedBox(height: 8),
           Text(
-            'Design your Halo experience',
+            _mode == _BuildMode.quick
+                ? QuickBuildStrings.quickSubtitle
+                : QuickBuildStrings.studioSubtitle,
+            textAlign: TextAlign.center,
             style: ProgramTheme.sheetSubtitle(context)
                 .copyWith(fontSize: AppConstants.getBodySize(context)),
           ),

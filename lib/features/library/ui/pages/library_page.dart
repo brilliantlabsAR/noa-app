@@ -34,7 +34,9 @@ import 'package:noa/features/programs/providers/program_run_status_provider.dart
 import 'package:noa/features/programs/providers/programs_catalog_loader.dart';
 import 'package:noa/features/programs/providers/programs_session_host.dart';
 import 'package:noa/features/programs/providers/published_programs_provider.dart';
+import 'package:noa/features/programs/providers/quick_build_plans_provider.dart';
 import 'package:noa/features/programs/providers/run_popup_open_provider.dart';
+import 'package:noa/features/programs/providers/run_popup_request_provider.dart';
 import 'package:noa/features/programs/services/program_record_ensurer.dart';
 import 'package:noa/features/programs/services/programs_cloud_service.dart';
 import 'package:noa/features/programs/services/programs_publish_service.dart';
@@ -195,6 +197,23 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
         if (mounted && _canAutoOpenRunPopup()) {
           MiniAppRunLauncher.open(context, next.programId);
         }
+      });
+    });
+
+    // The chat's run chip asked for this run's popup ("View"). The page
+    // swipe is still settling, so open it after a short beat.
+    ref.listen<String?>(runPopupRequestProvider, (prev, next) {
+      if (next == null) {
+        return;
+      }
+      ref.read(runPopupRequestProvider.notifier).clear();
+      Future<void>.delayed(const Duration(milliseconds: 450), () {
+        if (!context.mounted ||
+            !_showLibrary ||
+            ref.read(runPopupOpenProvider) != null) {
+          return;
+        }
+        MiniAppRunLauncher.open(context, next);
       });
     });
 
@@ -1099,15 +1118,16 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
     ref.read(libraryCreatingProgramProvider.notifier).setCreating(true);
 
     // Show the creation modal first
-    final program = await ProgramCreationModal.show(context);
+    final created = await ProgramCreationModal.show(context);
 
     // Modal closed — restore search input.
     ref.read(libraryCreatingProgramProvider.notifier).setCreating(false);
 
     // User cancelled
-    if (program == null) {
+    if (created == null) {
       return;
     }
+    final program = created.program;
 
     var programToSave = program;
     try {
@@ -1187,6 +1207,14 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       );
     }
     ref.read(programsNotifierProvider.notifier).addProgram(programToSave);
+
+    // Keyed by the final id so the editor adds the Quick steps on open.
+    final quickPlan = created.quickPlan;
+    if (quickPlan != null) {
+      ref
+          .read(quickBuildPlansProvider.notifier)
+          .put(programToSave.id, quickPlan);
+    }
 
     if (context.mounted) {
       context.push(RouteConstants.getProgramEditorRoute(programToSave.id));
