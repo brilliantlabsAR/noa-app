@@ -19,6 +19,12 @@ class NodeOutputKeys {
   static const String imuData = 'imuData';
   static const String displayResult = 'displayResult';
 
+  /// Set on a Show on Glasses result that went to the phone (no Halo):
+  /// `shownOn: phone`, with the picture under [shownImage].
+  static const String shownOn = 'shownOn';
+  static const String shownOnPhone = 'phone';
+  static const String shownImage = 'shownImage';
+
   // ── Speech / Text ─────────────────────────────────────────────────────────
   static const String transcript = 'transcript';
 

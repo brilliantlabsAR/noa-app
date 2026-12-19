@@ -14,6 +14,17 @@ mixin _LiveKitGlasslessHandler on _$LiveKitController {
   final PhoneMicService _phoneMicService = PhoneMicService();
   StreamSubscription<Uint8List>? _phoneMicSub;
 
+  /// Fan-out of the live phone mic, so other readers can share it.
+  Stream<Uint8List>? _phoneMicBroadcast;
+
+  /// The phone mic PCM (16 kHz / 16-bit / mono) while Phone mode is streaming
+  /// it, else null. A mini-app Record Audio step listens here instead of
+  /// opening a second recorder on the same mic.
+  Stream<Uint8List>? get livePhoneMicPcm =>
+      _phoneMicSub != null && _phoneMicService.isActive
+      ? _phoneMicBroadcast
+      : null;
+
   /// Serializes start/stop so VAS_LOAD + enroll resume cannot thrash the mic.
   Future<void> _phoneMicOpTail = Future<void>.value();
 
@@ -457,6 +468,7 @@ mixin _LiveKitGlasslessHandler on _$LiveKitController {
       // The record package emits a single-subscription stream; asBroadcastStream
       // fans it out to N subscribers without extra buffering.
       final broadcast = result.stream!.asBroadcastStream();
+      _phoneMicBroadcast = broadcast;
 
       // 1. Data channel: downsampled PCM → LiveKit user_audio topic (backend STT)
       _phoneMicSub = broadcast.listen(
@@ -532,6 +544,7 @@ mixin _LiveKitGlasslessHandler on _$LiveKitController {
     }
     await _phoneMicSub?.cancel();
     _phoneMicSub = null;
+    _phoneMicBroadcast = null;
     await _phoneMicService.stop();
     _captureSessionStarted = false;
     if (ref.mounted) {

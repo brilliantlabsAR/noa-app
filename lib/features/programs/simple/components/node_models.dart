@@ -26,11 +26,14 @@ enum NodeHardwareReq {
   /// No hardware required — pure cloud or data-processing.
   none('No special hardware', Icons.cloud_done_rounded, Color(0xFF4CAF50)),
 
-  /// Requires Frame or Halo device connected via Bluetooth.
-  deviceRequired(
-    'Requires Frame / Halo glasses',
-    Icons.bluetooth_rounded,
-    Color(0xFFFF9800),
+  /// Reads Halo hardware (camera, motion sensor): the run needs a Halo.
+  deviceRequired('Needs your Halo', Icons.bluetooth_rounded, Color(0xFFFF9800)),
+
+  /// Uses Halo when it is connected, the phone when it is not.
+  haloOrPhone(
+    'Uses Halo, or your phone without it',
+    Icons.phone_iphone_rounded,
+    Color(0xFF2196F3),
   ),
 
   /// On-device ML — requires a supported phone with on-device AI enabled.
@@ -287,14 +290,16 @@ class NodeDisplayRegistry {
     NodeTypeIds.deviceControl: NodeDisplayInfo(
       idName: NodeTypeIds.deviceControl,
       displayName: 'Show on Glasses',
-      description: 'Display text and graphics on Halo device',
+      description:
+          'Display text and graphics on Halo, or on your phone when Halo '
+          'is not connected',
       icon: Icons.visibility_rounded,
       accentColor: Color(0xFFFF9800),
       category: NodeCategory.device,
       tags: ['frame', 'display', 'camera', 'sensor'],
       outputKeys: [NodeOutputKeys.displayResult],
       primaryOutputKey: NodeOutputKeys.displayResult,
-      hardwareReq: NodeHardwareReq.deviceRequired,
+      hardwareReq: NodeHardwareReq.haloOrPhone,
       bestPlacedAfter:
           'Ask Noa, Call API, or any node that produces text to show.',
     ),
@@ -302,15 +307,16 @@ class NodeDisplayRegistry {
       idName: 'microphone',
       displayName: 'Record Audio',
       description:
-          'Record audio input from Halo microphone with quality control',
+          'Record audio from the Halo microphone, or the phone microphone '
+          'when Halo is not connected',
       icon: Icons.mic_none_rounded,
       accentColor: Color(0xFFFF9800),
       category: NodeCategory.device,
       tags: ['audio', 'record', 'voice', 'sound'],
       outputKeys: [NodeOutputKeys.audioBytes],
       primaryOutputKey: NodeOutputKeys.audioBytes,
-      hardwareReq: NodeHardwareReq.deviceRequired,
-      bestPlacedAfter: 'First step — capture audio from Halo.',
+      hardwareReq: NodeHardwareReq.haloOrPhone,
+      bestPlacedAfter: 'First step — capture audio.',
     ),
     'camera': NodeDisplayInfo(
       idName: 'camera',

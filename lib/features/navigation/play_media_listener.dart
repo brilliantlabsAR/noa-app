@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:noa/features/programs/providers/run_popup_open_provider.dart';
 import 'package:noa/core/router/router_config.dart' as app_router;
 import 'package:noa/features/programs/providers/program_nodes_provider.dart';
+import 'package:noa/features/programs/simple/constants/node_output_keys.dart';
 import 'package:noa/features/programs/simple/nodes/play_media_node.dart';
 import 'package:noa/features/programs/simple/simple_execution_results_provider.dart';
 import 'package:noa/features/programs/simple/utils/node_result_media.dart';
@@ -62,7 +63,15 @@ void listenForPlayMediaResults({
       }
 
       final node = ref.read(nodeByIdProvider(nodeId));
-      if (node == null || node.type != 'playMedia' || nextResult is! Map) {
+      if (node == null || nextResult is! Map) {
+        continue;
+      }
+      // Show on Glasses with no Halo connected: show it on the phone.
+      if (nextResult[NodeOutputKeys.shownOn] == NodeOutputKeys.shownOnPhone) {
+        _showOnPhone(context, mounted, nodeId, nextResult);
+        continue;
+      }
+      if (node.type != 'playMedia') {
         continue;
       }
 
@@ -103,6 +112,35 @@ void listenForPlayMediaResults({
         );
       });
     }
+  });
+}
+
+void _showOnPhone(
+  BuildContext context,
+  bool mounted,
+  String nodeId,
+  Map<dynamic, dynamic> result,
+) {
+  final image = result[NodeOutputKeys.shownImage];
+  final imageBytes = image is Uint8List ? image : null;
+  final text = result['text']?.toString().trim() ?? '';
+  final safeText = imageBytes == null && text.isNotEmpty ? text : null;
+  if (imageBytes == null && safeText == null) {
+    return;
+  }
+  final dedupeKey =
+      '$nodeId-phone-${imageBytes?.lengthInBytes ?? 0}-'
+      '${safeText?.hashCode ?? 0}';
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) {
+      return;
+    }
+    PlayMediaNode.showMediaDialog(
+      context: context,
+      imageBytes: imageBytes,
+      textContent: safeText,
+      dedupeKey: dedupeKey,
+    );
   });
 }
 

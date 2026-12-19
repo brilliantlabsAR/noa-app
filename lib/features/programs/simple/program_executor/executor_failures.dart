@@ -192,9 +192,10 @@ extension on SimpleProgramExecutor {
     final nodeType = node.type;
     final category = node.config[NodeFieldKeys.category];
 
-    // Check device availability for device control nodes
-    if (_isDeviceControlNode(nodeType) && !_isDeviceAvailable()) {
-      throw Exception('Device not available for $nodeType operation');
+    // Only Halo hardware steps need the glasses; mic and display fall back
+    // to the phone.
+    if (HaloStepNeeds.needsHalo(node) && !_isDeviceAvailable()) {
+      throw Exception(HaloStepNeeds.connectMessage(node));
     }
 
     // Validate required configuration
@@ -208,13 +209,5 @@ extension on SimpleProgramExecutor {
         );
       }
     }
-  }
-
-  /// Check if node is a device control node
-  bool _isDeviceControlNode(String nodeType) {
-    return [
-      NodeTypeIds.deviceControl,
-      ...LegacyNodeTypeIds.deviceControlLike,
-    ].contains(nodeType);
   }
 }

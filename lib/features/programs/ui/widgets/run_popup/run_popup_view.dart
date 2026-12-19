@@ -7,6 +7,7 @@ import 'package:noa/features/programs/constants/guided_editor_keys.dart';
 import 'package:noa/features/programs/guided/guided_node_card.dart';
 import 'package:noa/features/programs/providers/program_run_status_provider.dart';
 import 'package:noa/features/programs/services/program_run_result.dart';
+import 'package:noa/features/programs/simple/constants/node_output_keys.dart';
 import 'package:noa/features/programs/simple/simple_graph.dart';
 import 'package:noa/features/programs/simple/utils/node_result_media.dart';
 
@@ -107,7 +108,9 @@ RunPopupView buildRunPopupView({
       failedNodeId: failedNodeId,
       hasResult: liveResults.containsKey(id),
     );
-    if (_drawsOnGlasses(node) && state == RunStepState.done) {
+    if (_drawsOnGlasses(node) &&
+        state == RunStepState.done &&
+        !_shownOnPhone(liveResults[id])) {
       showsOnGlasses = true;
     }
     steps.add(
@@ -216,6 +219,11 @@ bool _drawsOnGlasses(SimpleNode node) {
   final category = node.config[NodeFieldKeys.category]?.toString() ?? '';
   return category.isEmpty || category == GuidedEditorKeys.categoryDisplay;
 }
+
+/// Show on Glasses ran with no Halo, so its output is on the phone instead.
+bool _shownOnPhone(Object? result) =>
+    result is Map &&
+    result[NodeOutputKeys.shownOn] == NodeOutputKeys.shownOnPhone;
 
 String _messageFor(ProgramRunResult? result) {
   final reason = result?.reason?.trim() ?? '';

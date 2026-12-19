@@ -15,8 +15,10 @@ import 'package:noa/core/constants/sound_asset_constants.dart';
 import 'package:noa/core/constants/node_config_values.dart';
 import 'package:noa/core/constants/node_enums.dart';
 import 'package:noa/core/constants/node_field_keys.dart';
+import 'package:noa/features/programs/services/mini_app_phone_mic.dart';
 import 'package:noa/features/programs/simple/utils/slot_ownership.dart';
 import 'package:noa/features/programs/simple/execution_cancel_provider.dart';
+import 'package:noa/features/programs/simple/constants/node_output_keys.dart';
 import 'package:noa/features/programs/simple/simple_graph.dart';
 import 'package:noa/features/programs/simple/utils/node_result_media.dart';
 import 'package:noa/services/halo_device_bus.dart';
@@ -176,9 +178,6 @@ class SimpleDeviceExecutor {
     bool Function() cancelled,
   ) async {
     final device = ref.read(deviceControllerProvider).device;
-    if (device == null) {
-      throw Exception('No device connected for display');
-    }
 
     // An image wired into this step shows first, then any text set on the
     // step. The nearest-upstream photo is only a fallback when the step has
@@ -203,6 +202,10 @@ class SimpleDeviceExecutor {
       'image=${wiredImage != null ? 'wired ${wiredImage.length}B' : (rawImage != null ? 'upstream-fallback ${rawImage.length}B' : 'none')} '
       'text=${text.length}c → show ${rawImage == null ? 'TEXT' : (text.isEmpty ? 'IMAGE' : 'IMAGE then TEXT')}',
     );
+    if (device == null) {
+      return _displayOnPhone(rawImage, text);
+    }
+
     final x = _resolveValue(config['x'], context) as int? ?? 50;
     final y = _resolveValue(config['y'], context) as int? ?? 100;
     final color =
@@ -250,10 +253,7 @@ class SimpleDeviceExecutor {
 
     if (displayText.isEmpty) {
       // Usually the step before it failed or made nothing.
-      throw Exception(
-        'Nothing to show: the step before this one gave no text or image. '
-        'Check that step, or type text here.',
-      );
+      throw Exception(_nothingToShow);
     }
 
     await _displayTextChunks(displayText, durationMs, cancelled);
@@ -265,6 +265,31 @@ class SimpleDeviceExecutor {
       'text': displayText,
       'position': {'x': x, 'y': y},
       'color': color,
+    };
+  }
+
+  static const String _nothingToShow =
+      'Nothing to show: the step before this one gave no text or image. '
+      'Check that step, or type text here.';
+
+  /// Show on Glasses with no Halo: the phone shows it (result dialog / run
+  /// popup) and the text still goes on to the next step, as on Halo.
+  Map<String, dynamic> _displayOnPhone(Uint8List? image, String text) {
+    if (image == null && text.isEmpty) {
+      throw Exception(_nothingToShow);
+    }
+    MiniAppLog.note(
+      'DISPLAY on phone (no Halo connected) '
+      'image=${image?.length ?? 0}B text=${text.length}c',
+    );
+    return {
+      'success': true,
+      'action': image == null
+          ? 'display_text'
+          : (text.isEmpty ? 'display_image' : 'display_image_then_text'),
+      if (text.isNotEmpty) 'text': text,
+      NodeOutputKeys.shownOn: NodeOutputKeys.shownOnPhone,
+      NodeOutputKeys.shownImage: ?image,
     };
   }
 
@@ -367,13 +392,12 @@ class SimpleDeviceExecutor {
     bool Function() cancelled,
   ) async {
     final device = ref.read(deviceControllerProvider).device;
-    if (device == null) {
-      throw Exception('No device connected for microphone');
-    }
-
     final action = AudioAction.fromString(
       config[NodeFieldKeys.audioAction] as String?,
     );
+    if (device == null) {
+      return _microphoneOnPhone(action, config, context, cancelled);
+    }
 
     if (action == AudioAction.stop) {
       await ref
@@ -447,6 +471,54 @@ class SimpleDeviceExecutor {
       'action': 'start_recording',
       NodeFieldKeys.recordDuration: duration,
       'audioBytes': ?audioData,
+    };
+  }
+
+  /// Record Audio with no Halo: the phone mic, same length and format.
+  Future<Map<String, dynamic>> _microphoneOnPhone(
+    AudioAction? action,
+    Map<String, dynamic> config,
+    Map<String, dynamic> context,
+    bool Function() cancelled,
+  ) async {
+    if (action == AudioAction.stop) {
+      // Each phone recording already ends on its own.
+      return {
+        'success': true,
+        'action': 'stop_recording',
+        NodeFieldKeys.audioAction: AudioAction.stop.value,
+      };
+    }
+    if (action != AudioAction.record) {
+      throw Exception(
+        'Unsupported microphone action: ${action?.value ?? "(missing)"}',
+      );
+    }
+
+    final duration = _recordDurationSeconds(config, context);
+    final returnBytes = config[NodeFieldKeys.returnAudioBytes] != false;
+    MiniAppLog.note('MIC phone ${duration}s (no Halo connected)');
+    final sounds = ref.read(routeAwareSoundServiceProvider);
+    sounds.play(SoundAssetConstants.micListenStart);
+    final Uint8List pcm;
+    try {
+      pcm = await ref
+          .read(miniAppPhoneMicProvider)
+          .record(
+            duration: Duration(seconds: duration),
+            cancelled: cancelled,
+          );
+    } finally {
+      sounds.play(SoundAssetConstants.micMute);
+    }
+
+    return {
+      'success': true,
+      'action': 'start_recording',
+      'source': 'phone',
+      NodeFieldKeys.recordDuration: duration,
+      if (returnBytes)
+        'audioBytes': _pcmToWav(pcm, sampleRate: 16000, bitDepth: 16),
     };
   }
 

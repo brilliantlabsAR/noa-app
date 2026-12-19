@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
-import 'package:noa/core/constants/program_constants.dart';
 import 'package:noa/features/bluetooth/providers/bluetooth_controller.dart';
 import 'package:noa/features/programs/catalog/graph_validation_issue.dart';
 import 'package:noa/features/programs/providers/program_nodes_provider.dart';
@@ -9,6 +8,7 @@ import 'package:noa/features/programs/providers/program_run_status_provider.dart
 import 'package:noa/features/programs/providers/unsaved_changes_provider.dart';
 import 'package:noa/features/programs/services/graph_auto_wire_service.dart';
 import 'package:noa/features/programs/services/program_run_reporter.dart';
+import 'package:noa/features/programs/services/halo_step_needs.dart';
 import 'package:noa/features/programs/services/program_run_result.dart';
 import 'package:noa/features/programs/simple/simple_graph_provider.dart';
 import 'package:noa/features/programs/simple/simple_program_executor.dart';
@@ -324,21 +324,25 @@ class ProgramRunPreparer {
     }
   }
 
+  /// Stops a run only for steps that need Halo hardware (Take Photo, Motion
+  /// Sensor). Record Audio and Show on Glasses fall back to the phone.
   ProgramRunResult _bluetoothPreflightResult(String programId) {
     final graph = _ref.read(simpleGraphProvider(programId));
-    final needsBluetooth = graph.nodes.any(
-      (n) => n.type == NodeTypeIds.deviceControl,
+    final byId = graph.byId;
+    final haloStep = HaloStepNeeds.firstHaloOnlyStep(
+      graph.topologicalOrder.map((id) => byId[id]).nonNulls,
     );
-    if (!needsBluetooth) {
+    if (haloStep == null) {
       return const ProgramRunResult.success();
     }
     final bluetooth = _ref.read(bluetoothControllerProvider);
     if (bluetooth.connectionState == BluetoothConnectionState.connected) {
       return const ProgramRunResult.success();
     }
-    return const ProgramRunResult(
+    return ProgramRunResult(
       ok: false,
-      reason: 'Connect your glasses to run this mini-app.',
+      reason: HaloStepNeeds.connectMessage(haloStep),
+      nodeId: haloStep.id,
       kind: ProgramRunFailureKind.bluetooth,
     );
   }
