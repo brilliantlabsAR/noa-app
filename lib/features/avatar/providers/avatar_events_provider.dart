@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/controllers/livekit_controller.dart';
 import 'package:noa/features/avatar/models/avatar_event.dart';
 import 'package:noa/features/chat/models/live_notes_avatar_event.dart';
@@ -24,15 +25,22 @@ final _log = Logger('AvatarEvents');
 /// A new kind of event = one [AvatarEventKind], one line here, one case in
 /// [openAvatarEvent]. The callout and the centre picker read only this list.
 final avatarEventsProvider = Provider<List<AvatarEvent>>((ref) {
-  final evolution = ref.watch(
-    evolutionNotifierProvider.select(evolutionAvatarEvent),
-  );
+  // Game features off: no game events, and their sources are not watched
+  // (so the daily chapter is not fetched).
+  final gameOn = ref.watch(appStateManagerProvider.select((s) => s.gameMode));
+  final evolution = gameOn
+      ? ref.watch(evolutionNotifierProvider.select(evolutionAvatarEvent))
+      : null;
   // A daily chapter not read yet waits here, like Story Mode's did.
-  final chapter = worldChapterAvatarEvent(
-    ref.watch(worldChapterLatestProvider).value,
-    ref.watch(worldChapterSeenProvider),
-  );
-  final pvp = pvpAvatarEvents(ref.watch(pvpMatchesProvider));
+  final chapter = gameOn
+      ? worldChapterAvatarEvent(
+          ref.watch(worldChapterLatestProvider).value,
+          ref.watch(worldChapterSeenProvider),
+        )
+      : null;
+  final pvp = gameOn
+      ? pvpAvatarEvents(ref.watch(pvpMatchesProvider))
+      : const <AvatarEvent>[];
   final capturing = ref.watch(isNoteTakingActiveProvider);
   // A Noa conversation is live only while the session is conversing. The
   // Noa button, the silence timeout and a switch to capturing all move the

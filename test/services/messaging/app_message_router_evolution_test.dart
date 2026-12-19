@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noa/core/api/repositories/evolution_repository.dart';
 import 'package:noa/core/constants/fcm_types.dart';
+import 'package:noa/core/state/app_state.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/features/evolution/models/evolution_state.dart';
 import 'package:noa/features/evolution/providers/evolution_notifier.dart';
 import 'package:noa/features/evolution/services/evolution_pending_store.dart';
@@ -34,6 +36,12 @@ class _MemoryStore implements EvolutionPendingStore {
   Future<void> clear() async => record = null;
 }
 
+/// Game features on (the default), without the real manager's storage.
+class _GameOnState extends AppStateManager {
+  @override
+  AppState build() => const AppState();
+}
+
 void main() {
   test(
     'WS evolution_questions_ready is dispatched to EvolutionNotifier',
@@ -43,6 +51,7 @@ void main() {
         overrides: [
           evolutionRepositoryProvider.overrideWithValue(_NoopRepo()),
           evolutionPendingStoreProvider.overrideWithValue(store),
+          appStateManagerProvider.overrideWith(_GameOnState.new),
         ],
       );
       addTearDown(container.dispose);

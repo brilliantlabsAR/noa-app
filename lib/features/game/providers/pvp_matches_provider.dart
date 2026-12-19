@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/features/world/providers/friends_list_provider.dart';
 import 'package:noa/features/game/providers/pvp_relations_provider.dart';
 import 'package:noa/features/game/services/pvp_challenge_entry.dart';
@@ -42,8 +43,11 @@ final pvpFriendsProvider = Provider<AsyncValue<List<FriendSearchUser>>>((ref) {
 /// gives every live match, so matches show right after a restart; a friend
 /// row's own `pvp` is only a fallback. A match with someone who is not a friend comes from open state, which
 /// names the opponent ([pvpOpponentProfilesProvider]); blocked users never
-/// show.
+/// show. Game features off: none (no list, dot or callout for them).
 final pvpMatchesProvider = Provider<List<PvpMatch>>((ref) {
+  if (!ref.watch(appStateManagerProvider.select((s) => s.gameMode))) {
+    return const [];
+  }
   final friends = ref.watch(pvpFriendsProvider).value ?? const [];
   final live = ref.watch(pvpRelationsProvider);
   final matches = <PvpMatch>[];

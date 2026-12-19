@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/core/api/api_response.dart';
 import 'package:noa/core/storage/auth_session_store.dart';
 import 'package:noa/features/advice/models/advice_pending.dart';
@@ -70,7 +71,9 @@ class AdviceApprovalNotifier extends Notifier<void> {
   /// Launch / resume / reconnect: open a waiting ask not shown this run.
   /// At launch it waits for Home to settle first.
   Future<void> checkMissed() async {
+    // Game features off: no advice asks (and no read for one).
     if (!AuthSessionStore.isLoggedIn ||
+        !ref.container.read(appStateManagerProvider).gameMode ||
         !_screenFree() ||
         !ref.container.read(homeSettledProvider)) {
       return;

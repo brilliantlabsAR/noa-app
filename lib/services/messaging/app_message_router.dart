@@ -71,6 +71,7 @@ import 'package:noa/services/messaging/app_message.dart';
 import 'package:noa/services/messaging/app_message_channel.dart';
 import 'package:noa/services/messaging/app_message_deduper.dart';
 import 'package:noa/services/messaging/app_message_parser.dart';
+import 'package:noa/services/messaging/game_app_message.dart';
 import 'package:noa/services/realtime/game_realtime_query_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -163,8 +164,19 @@ class AppMessageRouter {
     return true;
   }
 
+  /// Game features off (profile `gameMode`): game messages are dropped on
+  /// every channel, like retired ones.
+  bool _droppedForGameOff(AppMessage message) {
+    if (!isGameAppMessage(message) ||
+        _ref.read(appStateManagerProvider).gameMode) {
+      return false;
+    }
+    _log.fine('Dropping ${message.type}: game features off');
+    return true;
+  }
+
   Future<void> _routeTap(AppMessage message) async {
-    if (isRetiredAppMessage(message)) {
+    if (isRetiredAppMessage(message) || _droppedForGameOff(message)) {
       return;
     }
     await _waitForNavigatorContext();
@@ -378,8 +390,9 @@ class AppMessageRouter {
   }
 
   Future<void> _routeDataMessage(AppMessage message) async {
-    // Before the inbox mirror: retired types never become inbox rows.
-    if (isRetiredAppMessage(message)) {
+    // Before the inbox mirror: retired types never become inbox rows, and
+    // neither do game ones while game features are off.
+    if (isRetiredAppMessage(message) || _droppedForGameOff(message)) {
       return;
     }
     // Before the inbox mirror: friend activity is a toast only (the push

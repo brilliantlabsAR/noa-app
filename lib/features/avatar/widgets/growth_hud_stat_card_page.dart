@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:noa/widgets/game_off_badge.dart';
+import 'package:noa/core/theme/app_colors.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/core/theme/app_typography.dart';
 import 'package:noa/features/avatar/constants/growth_hud_layout_constants.dart';
 import 'package:noa/features/avatar/theme/growth_hud_theme.dart';
@@ -69,6 +74,7 @@ class GrowthHudStatCardPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const _AttributesHeader(),
+                const _GameOffNote(),
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -116,6 +122,54 @@ class _AttributesHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 44),
+        ],
+      ),
+    );
+  }
+}
+
+/// Game features off: what is shown is kept, but nothing grows. Says so,
+/// with a way back on.
+class _GameOffNote extends ConsumerWidget {
+  const _GameOffNote();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final gameOn = ref.watch(appStateManagerProvider.select((s) => s.gameMode));
+    if (gameOn) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      child: Column(
+        children: [
+          const GameOffBadge(),
+          const SizedBox(height: 6),
+          Text(
+            'Growth and levels are paused while game features are off.',
+            textAlign: TextAlign.center,
+            style: AppTypography.body(
+              context,
+              fontSize: AppTypography.bodySmallSize,
+              color: AppColors.textSecondary(context),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              unawaited(
+                ref.read(appStateManagerProvider.notifier).setGameMode(true),
+              );
+            },
+            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+            child: Text(
+              'Turn on',
+              style: AppTypography.body(
+                context,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
         ],
       ),
     );

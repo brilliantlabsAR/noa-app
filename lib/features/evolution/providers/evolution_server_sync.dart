@@ -133,6 +133,10 @@ mixin _EvolutionServerSync on Notifier<EvolutionState> {
     if (state.phase != EvolutionPhase.submitted || _submittedCheckInFlight) {
       return;
     }
+    // Game features off: evolution stops server-side; no need to poll.
+    if (!ref.read(appStateManagerProvider).gameMode) {
+      return;
+    }
     _markSubmittedStaleIfDue();
     if (!ref.read(isConnectedProvider)) {
       return;

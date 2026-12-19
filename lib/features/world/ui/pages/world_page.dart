@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:logging/logging.dart';
 import 'package:maplibre/maplibre.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/core/constants/header_brand_constants.dart';
 import 'package:noa/core/constants/map_style_constants.dart';
 import 'package:noa/core/constants/map_viewport_constants.dart';
@@ -709,9 +710,12 @@ class _WorldPageState extends ConsumerState<WorldPage>
     );
     final posterIds = ref.read(postAuthorIdsOnMapProvider);
     // The player's own NPCs never show a `!` (no encounter with your own).
+    // Game features off: no NPC pins, so no need to fetch them.
+    final gameOn = ref.watch(appStateManagerProvider.select((s) => s.gameMode));
     final ownNpcIds = <String>{
-      for (final n in ref.watch(myPlayerNpcsProvider).value ?? const [])
-        if (n.npcId.isNotEmpty) n.npcId,
+      if (gameOn)
+        for (final n in ref.watch(myPlayerNpcsProvider).value ?? const [])
+          if (n.npcId.isNotEmpty) n.npcId,
     };
     // Pins render via SymbolLayer only.
 

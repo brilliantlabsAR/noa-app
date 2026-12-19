@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:noa/features/game/providers/pvp_relations_provider.dart';
 import 'package:noa/models/game/pvp_relation.dart';
 import 'package:noa/core/constants/interaction_constants.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/features/avatar/embryo/hatching_state_provider.dart';
 import 'package:noa/features/avatar/genesis/genesis_inbox.dart';
 import 'package:noa/features/avatar/providers/hatched_avatar_gate_profile.dart';
@@ -77,12 +78,19 @@ final mapViewportUsersProvider = Provider<AsyncValue<List<FriendLocation>>>((
   final displayName = ref.watch(currentUserDisplayNameProvider);
   final avatarUrl = ref.watch(currentUserAvatarUrlProvider);
 
-  final pvpRelations = ref.watch(pvpRelationsProvider);
+  // Game features off: no NPC pins and no PvP nudge on friends.
+  final gameOn = ref.watch(appStateManagerProvider.select((s) => s.gameMode));
+  final pvpRelations = gameOn
+      ? ref.watch(pvpRelationsProvider)
+      : const <String, PvpRelation>{};
 
   final locations = buildFriendLocationsFromUsers(
-    applyPvpRelationsToChallengeCounts(presence.$4, pvpRelations),
+    applyPvpRelationsToChallengeCounts(
+      gameOn ? presence.$4 : withoutGameMapMarks(presence.$4),
+      pvpRelations,
+    ),
     overrides: overrides,
-    challengeOverrides: challengeOverrides,
+    challengeOverrides: gameOn ? challengeOverrides : const {},
   );
 
   final zoom = ref.watch(mapZoomLevelNotifierProvider);
@@ -310,6 +318,15 @@ List<FriendLocation> omitSelfMapMarker(
     return locations;
   }
   return locations.where((f) => f.userId != id).toList(growable: false);
+}
+
+/// Presence rows for a player with game features off: NPCs (and their own
+/// shadow taking shape) are left out, and friends lose the PvP nudge.
+List<FriendSearchUser> withoutGameMapMarks(List<FriendSearchUser> users) {
+  return [
+    for (final u in users)
+      if (!u.isNpc) u.withChallengeCount(0),
+  ];
 }
 
 /// Per-viewer PvP nudge for presence rows.

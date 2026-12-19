@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:logging/logging.dart';
+import 'package:noa/services/game/game_mode_gate.dart';
 import 'package:noa/core/constants/interaction_constants.dart';
 import 'package:noa/core/constants/location_constants.dart';
 import 'package:noa/core/utils/location.dart';
@@ -37,6 +38,9 @@ abstract final class NpcMapInviteLauncher {
     // Every NPC tap comes here (see WorldMarkerTapPolicy): the invite / no
     // invite split below decides what happens.
     if (!npc.isNpc) {
+      return false;
+    }
+    if (!ensureGameModeForFeature(ref.read)) {
       return false;
     }
 

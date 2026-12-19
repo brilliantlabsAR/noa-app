@@ -31,6 +31,8 @@ final _log = Logger('GameOpenStateSync');
 ///   refusal — logged only.
 ///
 /// `game_available: false` leaves `npc` / `pvp` out: keep what we have.
+/// Game features off (profile `gameMode`): NPC invites and PvP are not
+/// applied; turning them back on reads again at once.
 ///
 /// Initialize once in [NavigationShell] via `ref.read(gameOpenStateSyncProvider)`.
 final gameOpenStateSyncProvider = Provider<void>((ref) {
@@ -81,12 +83,21 @@ final gameOpenStateSyncProvider = Provider<void>((ref) {
       }
     },
   );
+  final gameSub = ref.container.listen<bool>(
+    appStateManagerProvider.select((s) => s.gameMode),
+    (previous, gameOn) {
+      if (gameOn && previous == false) {
+        schedule('game_on');
+      }
+    },
+  );
   ref.onDispose(() {
     debounce?.cancel();
     generation++;
     socketSub.close();
     foregroundSub.close();
     userSub.close();
+    gameSub.close();
   });
 
   final userId = userSub.read();
@@ -101,11 +112,14 @@ Future<void> _sync(
   required bool Function() isCurrent,
   required void Function() retry,
 }) async {
+  final gameOn = ref.read(appStateManagerProvider).gameMode;
   // A retry only re-reads open state; invites and blocks were just loaded.
   if (reason != 'retry') {
     // Unread NPC invites light the map (!) and open the Y/N prompt; the
     // inbox list is session-local, so reload them on the same triggers.
-    unawaited(_restoreInvites(ref));
+    if (gameOn) {
+      unawaited(_restoreInvites(ref));
+    }
     // Blocked users are filtered out of the map and search.
     unawaited(ref.read(safetyProvider.notifier).refreshBlocked());
   }
@@ -138,7 +152,7 @@ Future<void> _sync(
     }
   }
   final gameAvailable = body['game_available'] == true;
-  if (gameAvailable) {
+  if (gameAvailable && gameOn) {
     final pvp = body['pvp'];
     if (pvp is Map) {
       if (pvpRelationsLastLiveWriteAt.isAfter(startedAt)) {
