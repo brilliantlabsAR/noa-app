@@ -71,7 +71,7 @@ import 'package:noa/features/chat/providers/transcription_providers.dart';
 import 'package:noa/features/game/providers/encounter_controller.dart';
 import 'package:noa/features/notifications/services/local_notification_service.dart';
 import 'package:noa/features/overlay/providers/overlay_prompt_input_provider.dart';
-import 'package:noa/features/programs/providers/program_provider.dart';
+import 'package:noa/features/programs/providers/program_index_provider.dart';
 import 'package:noa/features/programs/providers/programs_catalog_loader.dart';
 import 'package:noa/features/programs/simple/simple_execution_state_provider.dart';
 import 'package:noa/features/speaker_id/providers/speaker_enrollment_gate_provider.dart';
@@ -619,14 +619,15 @@ class LiveKitController extends _$LiveKitController
     // changes (mini-app added, deleted, or name/description edited).
     // The attribute is first set at session start in _joinRoom; this listener
     // ensures the agent always has the latest list without requiring a reconnect.
-    ref.listen<ProgramsState>(programsNotifierProvider, (previous, next) {
+    // Every app the user owns (the index, not just the loaded page).
+    ref.listen<List<ProgramIndexEntry>>(allProgramEntriesProvider, (
+      previous,
+      next,
+    ) {
       // Cheap structural diff: build comparable sorted key-sets.
-      String catalogDigest(ProgramsState s) {
+      String catalogDigest(List<ProgramIndexEntry> s) {
         final entries =
-            s.programsById.values
-                .map((p) => '${p.id}|${p.name}|${p.description}')
-                .toList()
-              ..sort();
+            s.map((p) => '${p.id}|${p.name}|${p.description}').toList()..sort();
         return entries.join(',');
       }
 
@@ -639,9 +640,7 @@ class LiveKitController extends _$LiveKitController
           room.localParticipant == null) {
         return;
       }
-      final json = ref
-          .read(programsNotifierProvider.notifier)
-          .getProgramsAsJson();
+      final json = programEntriesJson(next);
       _log.info(
         '[PROGRAMS_ATTR] Catalog changed — pushing updated programs attribute',
       );

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:logging/logging.dart';
 import 'package:noa/features/programs/models/program_models.dart';
+import 'package:noa/features/programs/providers/program_index_provider.dart';
 import 'package:noa/features/programs/services/program_storage.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -140,10 +141,29 @@ class ProgramsNotifier extends _$ProgramsNotifier {
   }
 
   void removeProgram(String programId) {
+    ref.read(programIndexProvider.notifier).remove(programId);
     if (!state.programsById.containsKey(programId)) return;
     final nextMap = Map<String, Program>.from(state.programsById)
       ..remove(programId);
     state = state.copyWith(programsById: nextMap);
+  }
+
+  /// Adds or refreshes [rows] (a page of the user's apps). Apps already
+  /// loaded stay, so an app open in the editor never vanishes; with
+  /// [existingIds] (the whole index), apps deleted on the server leave.
+  void mergeProgramsFromRemote(List<Program> rows, {Set<String>? existingIds}) {
+    final nextMap = Map<String, Program>.from(state.programsById);
+    if (existingIds != null) {
+      nextMap.removeWhere((id, _) => !existingIds.contains(id));
+    }
+    for (final p in rows) {
+      nextMap[p.id] = p;
+    }
+    state = state.copyWith(
+      programsById: nextMap,
+      lastError: null,
+      isLoading: false,
+    );
   }
 
   void setProgramsFromRemote(List<Program> remote) {
@@ -222,6 +242,7 @@ class ProgramsNotifier extends _$ProgramsNotifier {
   }
 
   void removeProgramFromRemote(String id) {
+    ref.read(programIndexProvider.notifier).remove(id);
     if (!state.programsById.containsKey(id)) return;
     final nextMap = Map<String, Program>.from(state.programsById)..remove(id);
     state = state.copyWith(programsById: nextMap);
@@ -276,10 +297,19 @@ class ProgramsNotifier extends _$ProgramsNotifier {
   /// Check if a program with the same name already exists in the library.
   bool isNameDuplicate(String name, {String? excludeId}) {
     final lowerName = name.trim().toLowerCase();
-    return state.programsById.values.any((p) {
-      if (excludeId != null && p.id == excludeId) return false;
-      return p.name.trim().toLowerCase() == lowerName;
-    });
+    bool same(String id, String other) =>
+        (excludeId == null || id != excludeId) &&
+        other.trim().toLowerCase() == lowerName;
+    // Apps not loaded yet are in the index; a loaded app's own name wins
+    // over its index entry (which may predate a rename).
+    return state.programsById.values.any((p) => same(p.id, p.name)) ||
+        ref
+            .read(programIndexProvider)
+            .values
+            .any(
+              (e) =>
+                  !state.programsById.containsKey(e.id) && same(e.id, e.name),
+            );
   }
 
   Future<void> _persistMapping() async {

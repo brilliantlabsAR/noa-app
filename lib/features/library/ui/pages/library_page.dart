@@ -79,6 +79,17 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
   bool _showLibrary = true; // true = Library tab, false = Store tab
   String? _selectedStoreTag; // null = "All", or a StoreTags value
 
+  /// Typing pauses this long before the store is searched on the server.
+  static const Duration _storeSearchDelay = Duration(milliseconds: 350);
+  Timer? _storeSearchTimer;
+
+  /// The search text once typing has paused: the Library searches the
+  /// server with it, so apps on pages not loaded yet are found too.
+  String _settledSearch = '';
+
+  /// The next store page loads once the list is this close to its end.
+  static const double _storeLoadMoreExtent = 600;
+
   // GlobalKeys for the version badge on each store card (popup anchor).
   final Map<String, VersionSnapshot?> _selectedVersions = {};
   // Set of store programIds that the current user OWNS (published, not forked).
@@ -161,6 +172,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
 
   @override
   void dispose() {
+    _storeSearchTimer?.cancel();
     final slot = _headerSlot;
     if (slot != null) {
       // After the frame: providers cannot change while the tree finalizes.
@@ -234,6 +246,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       });
     });
 
+    // Store search covers every page, so it runs on the server.
+    ref.listen<String>(librarySearchQueryProvider, (prev, next) {
+      _storeSearchTimer?.cancel();
+      _storeSearchTimer = Timer(_storeSearchDelay, () {
+        if (mounted) {
+          setState(() => _settledSearch = next.trim());
+          unawaited(
+            ref.read(publishedProgramsCatalogProvider.notifier).setSearch(next),
+          );
+        }
+      });
+    });
+
     ref.listen<bool>(pendingProgramCreateProvider, (prev, next) {
       if (next) {
         _openPendingProgramCreate();
@@ -272,31 +297,36 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
           // the header and the search bar, fading toward the screen edges
           // like Noa's chat.
           Positioned.fill(
-            child: _EdgeFade(
-              solidFrom: ProgramMiniAppGridLayout.tabsTop(context),
-              solidUntil: ProgramMiniAppGridLayout.bottomChromeHeight(context),
-              child: HeaderAwareContent(
-                scrollable: true,
-                padding: EdgeInsets.only(
-                  left: ProgramMiniAppGridLayout.sidePadding,
-                  right: ProgramMiniAppGridLayout.sidePadding,
-                  top: ProgramMiniAppGridLayout.gridTopPadding(context),
-                  // Clear the search bar, the home indicator and the fade
-                  // above the bar so the last row ends fully visible.
-                  bottom:
-                      ProgramMiniAppGridLayout.bottomChromeHeight(context) +
-                      _EdgeFade.bottomFadeLead +
-                      ProgramMiniAppGridLayout.rowSpacing,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onListScroll,
+              child: _EdgeFade(
+                solidFrom: ProgramMiniAppGridLayout.tabsTop(context),
+                solidUntil: ProgramMiniAppGridLayout.bottomChromeHeight(
+                  context,
                 ),
-                suppressHeaderPadding: true,
-                useBottomSafeArea: false,
-                // Content based on selected tab — single key so coach marks
-                // track the visible grid (Library or Store) correctly.
-                child: KeyedSubtree(
-                  key: ref.read(coachMarkKeysProvider).miniAppsLibraryAreaKey,
-                  child: _showLibrary
-                      ? _buildEmbeddedPrograms(context, searchQuery)
-                      : _buildStorePrograms(context, searchQuery),
+                child: HeaderAwareContent(
+                  scrollable: true,
+                  padding: EdgeInsets.only(
+                    left: ProgramMiniAppGridLayout.sidePadding,
+                    right: ProgramMiniAppGridLayout.sidePadding,
+                    top: ProgramMiniAppGridLayout.gridTopPadding(context),
+                    // Clear the search bar, the home indicator and the fade
+                    // above the bar so the last row ends fully visible.
+                    bottom:
+                        ProgramMiniAppGridLayout.bottomChromeHeight(context) +
+                        _EdgeFade.bottomFadeLead +
+                        ProgramMiniAppGridLayout.rowSpacing,
+                  ),
+                  suppressHeaderPadding: true,
+                  useBottomSafeArea: false,
+                  // Content based on selected tab — single key so coach marks
+                  // track the visible grid (Library or Store) correctly.
+                  child: KeyedSubtree(
+                    key: ref.read(coachMarkKeysProvider).miniAppsLibraryAreaKey,
+                    child: _showLibrary
+                        ? _buildEmbeddedPrograms(context, searchQuery)
+                        : _buildStorePrograms(context, searchQuery),
+                  ),
                 ),
               ),
             ),
@@ -350,6 +380,20 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
         ],
       ),
     );
+  }
+
+  /// Store tab near the end of the list: fetch its next page.
+  bool _onListScroll(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical ||
+        notification.metrics.extentAfter >= _storeLoadMoreExtent) {
+      return false;
+    }
+    if (!_showLibrary) {
+      unawaited(ref.read(publishedProgramsCatalogProvider.notifier).loadMore());
+    } else if (_settledSearch.isEmpty) {
+      unawaited(ref.read(ownProgramsPagerProvider.notifier).loadMore());
+    }
+    return false;
   }
 
   /// Store tab content - shows published community programs
@@ -493,15 +537,33 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
           );
         }
 
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: programMiniAppGridDelegate(context),
-          itemCount: filteredPrograms.length,
-          itemBuilder: (context, index) {
-            final program = filteredPrograms[index];
-            return _buildStoreProgramCard(context, program, index);
-          },
+        final loadingMore = ref.watch(
+          storePagingProvider.select((p) => p.loadingMore),
+        );
+        return Column(
+          children: [
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: programMiniAppGridDelegate(context),
+              itemCount: filteredPrograms.length,
+              itemBuilder: (context, index) {
+                final program = filteredPrograms[index];
+                return _buildStoreProgramCard(context, program, index);
+              },
+            ),
+            if (loadingMore)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );
@@ -988,10 +1050,15 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
     // Keep Store catalog warm so fork update badges can compare versions.
     ref.watch(publishedProgramsCatalogProvider);
 
-    // Filter programs based on search query
+    // Searching: the server's matches across every page (the loaded apps
+    // stand in until they arrive), then the same local filter.
+    final searchSource = _settledSearch.isEmpty || searchQuery.isEmpty
+        ? programs
+        : ref.watch(ownProgramsSearchProvider(_settledSearch)).value ??
+              programs;
     final filteredPrograms = searchQuery.isEmpty
         ? programs
-        : programs.where((p) {
+        : searchSource.where((p) {
             final query = searchQuery.toLowerCase();
             return p.name.toLowerCase().contains(query) ||
                 p.description.toLowerCase().contains(query) ||
@@ -1186,6 +1253,20 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
               );
               return program.id == newAppId ? NewAppGlow(child: card) : card;
             },
+          ),
+        if (searchQuery.isEmpty &&
+            ref.watch(ownProgramsPagerProvider.select((p) => p.loadingMore)))
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
           ),
       ],
     );

@@ -6,7 +6,7 @@ import 'package:logging/logging.dart';
 import 'package:noa/core/api/repositories/programs_repository.dart';
 import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/features/programs/providers/pending_programs_provider.dart';
-import 'package:noa/features/programs/providers/program_provider.dart';
+import 'package:noa/features/programs/providers/program_index_provider.dart';
 import 'package:noa/features/programs/providers/programs_catalog_loader.dart';
 import 'package:noa/features/programs/providers/program_run_status_provider.dart';
 import 'package:noa/features/programs/services/program_run_preparer.dart';
@@ -107,7 +107,8 @@ class LivekitToolsService extends _$LivekitToolsService {
       });
     }
 
-    var programs = ref.read(programsNotifierProvider).programs;
+    // Every app the user owns, loaded on the MiniApps page or not.
+    var programs = ref.read(allProgramEntriesProvider);
     var pick = resolveMiniApp(
       programs,
       name: appName,
@@ -124,7 +125,7 @@ class LivekitToolsService extends _$LivekitToolsService {
       } catch (e) {
         _log.warning('run_mini_app: catalog refresh failed: $e');
       }
-      programs = ref.read(programsNotifierProvider).programs;
+      programs = ref.read(allProgramEntriesProvider);
       pick = resolveMiniApp(
         programs,
         name: appName,
