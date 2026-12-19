@@ -80,6 +80,7 @@ abstract final class GuidedUiStrings {
   static const String stepNameHint = 'Give this step a name\u2026';
   static const String aboutThisStep = 'About this step';
   static const String testRunTooltip = 'Test run this step';
+  static const String stopRunTooltip = 'Running. Tap to stop';
   static const String ranSuccessfully = 'Ran successfully';
   static const String applyLabel = 'Apply';
 
@@ -200,6 +201,22 @@ abstract final class GuidedUiStrings {
 
   static const String ttsSkippedPhoneCall =
       'Voice is in use by a phone call — program TTS skipped.';
+
+  // ── Steps / Flow view ──────────────────────────────────────────────────────
+
+  static const String viewSteps = 'Steps';
+  static const String viewFlow = 'Flow';
+  static const String flowRunsTitle = 'HOW IT RUNS';
+  static const String flowUsesTitle = 'WHAT EACH STEP USES';
+  static const String flowStartsApp = 'Starts the app';
+  static const String flowUsesNothing = "Doesn't use earlier steps";
+  static const String flowKindText = 'Text';
+  static const String flowKindImage = 'Photo';
+  static const String flowKindAudio = 'Sound';
+
+  /// e.g. "Photo from Take a photo (step 1)".
+  static String flowUsesFrom(String kind, String stepName, int stepNumber) =>
+      '$kind from $stepName (step $stepNumber)';
 
   // ── Error helper bottom sheet ──────────────────────────────────────────────
 
