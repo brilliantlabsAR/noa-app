@@ -19,4 +19,8 @@ abstract final class ApiErrorCodes {
 
   /// Delete: not the caller's NPC, or no such NPC (already gone).
   static const playerNpcNotFound = 'player_npc_not_found';
+
+  /// HTTP 403 on game actions (PvE, PvP, shadow, Story Mode, player NPC)
+  /// while the player has game features off (noaapi#781).
+  static const gameModeOff = 'game_mode_off';
 }

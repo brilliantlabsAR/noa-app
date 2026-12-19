@@ -136,6 +136,8 @@ String? _messageForErrorCode(String code, ApiException error) {
       return 'Could not start creating your NPC. Try again in a moment.';
     case ApiErrorCodes.playerNpcNotFound:
       return 'This NPC is already gone.';
+    case ApiErrorCodes.gameModeOff:
+      return 'Game features are off. Turn them on in Settings to play.';
     case ApiErrorCodes.gameEnqueueFailed:
       return error.message.trim().isNotEmpty &&
               !_isGenericApiMessage(error.message)

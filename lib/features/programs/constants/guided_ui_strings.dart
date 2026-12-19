@@ -110,16 +110,14 @@ abstract final class GuidedUiStrings {
   static const String webhookNewKeyBusy = 'Making a new key…';
   static const String webhookNewKeyTitle = 'Make a new key?';
   static const String webhookNewKeyBody =
-      'Your current key stops working. All your webhooks move to the new '
-      'key, so paste it into n8n or any other service that calls them.';
+      'Your current key stops working right away. Your webhooks stay '
+      'connected; paste the new key into n8n or any other service that '
+      'calls them.';
   static const String webhookNewKeyCancel = 'Cancel';
   static const String webhookNewKeyConfirm = 'Make new key';
   static const String webhookNewKeyDone = 'New key made. Copy it now.';
   static const String webhookNewKeyError =
       'Could not make a new key. Please try again.';
-  static const String webhookNewKeyPartial =
-      'New key made, but some webhooks could not move. Your old key still '
-      'works for them. Try again later.';
   static const String webhookLoadError =
       'Could not load this webhook. Pull this step open again to retry.';
   static const String webhookCreateError =

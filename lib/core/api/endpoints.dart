@@ -327,6 +327,10 @@ class ApiEndpoints {
 
   static String userApiKeyDetail(String keyId) => '/api/user/api-keys/$keyId/';
 
+  /// New secret for the same key row; webhooks on it stay linked (noaapi#782).
+  static String userApiKeyRotate(String keyId) =>
+      '/api/user/api-keys/$keyId/rotate/';
+
   // ─────────────────────────────────────────────────────────────────────────
   // Game (async enqueue + FCM completion)
   // ─────────────────────────────────────────────────────────────────────────

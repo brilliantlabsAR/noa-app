@@ -222,24 +222,17 @@ class _WebhookTriggerSetupSectionState
       _error = null;
     });
     try {
-      final result = await ref
+      final key = await ref
           .read(webhookKeyResetServiceProvider)
-          .reset(
-            oldKeyId: oldKeyId,
-            keyName: GuidedUiStrings.webhookDefaultKeyName,
-          );
+          .reset(keyId: oldKeyId);
       if (!mounted) {
         return;
       }
       setState(() {
-        _createdSecret = result.key.apiKey;
+        _createdSecret = key.apiKey;
         _busy = false;
       });
-      if (result.failedCount > 0) {
-        LocalNotification.showWarning(GuidedUiStrings.webhookNewKeyPartial);
-      } else {
-        LocalNotification.showSuccess(GuidedUiStrings.webhookNewKeyDone);
-      }
+      LocalNotification.showSuccess(GuidedUiStrings.webhookNewKeyDone);
       await _loadExisting();
     } catch (e, st) {
       _log.warning('Failed to make a new webhook key: $e', e, st);
