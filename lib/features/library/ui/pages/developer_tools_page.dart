@@ -56,7 +56,6 @@ import 'package:noa/services/standby_coordinator.dart';
 import 'package:noa/widgets/base_container.dart';
 import 'package:noa/widgets/components/base_button.dart';
 import 'package:noa/widgets/global/header_aware_content.dart';
-import 'package:noa/features/library/widgets/posts_chat_test_panel.dart';
 
 Widget _logTextBox(
   BuildContext context,
@@ -287,13 +286,6 @@ class _DeveloperToolsPageState extends ConsumerState<DeveloperToolsPage> {
                         : 'Halo display marathon + interleave',
                   ),
                   body: _buildDisplayStressTestSection(context, ref),
-                ),
-                const CollapsibleContainer(
-                  title: 'POSTS & CHAT',
-                  subtitleWhenCollapsed: Text(
-                    'Post, chats, DMs, map bubbles; simulate replies and DMs',
-                  ),
-                  body: PostsChatTestPanel(),
                 ),
                 const CollapsibleContainer(
                   title: 'NOTIFICATIONS',

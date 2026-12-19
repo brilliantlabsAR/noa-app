@@ -97,9 +97,4 @@ abstract final class PostsConstants {
 
   /// Wrapped lines considered before paging (well past [haloMaxChars]).
   static const int haloWrapMaxLines = 200;
-
-  // ── Developer demo ────────────────────────────────────────────────────
-
-  /// Replies / messages per page in the demo (the server's page size).
-  static const int demoPageSize = 10;
 }

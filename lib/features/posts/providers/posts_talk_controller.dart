@@ -125,17 +125,6 @@ class PostsTalkController extends Notifier<void> {
   /// The Chat tile: my chats, and New post.
   void openChats() => _lists.openChats();
 
-  /// Closes any open post, chat or list (switching to / from demo data:
-  /// what is open belongs to the other source).
-  void closeAll() {
-    final id = _talkId;
-    if (id != null && id.startsWith(PostsTalkIds.prefix)) {
-      _npc.dismiss();
-    }
-    ref.read(postThreadProvider.notifier).close();
-    ref.read(dmChatProvider.notifier).close();
-  }
-
   /// A push / Halo reply tap: only the id is known.
   void openPostById(String postId) {
     unawaited(ref.read(postThreadProvider.notifier).open(postId));
