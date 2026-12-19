@@ -981,9 +981,9 @@ mixin _LiveKitRoomManager on _$LiveKitController {
       // Set timezone and programs attributes
       if (_room!.localParticipant != null) {
         final tz = DateTime.now().timeZoneOffset.inMinutes.toString();
-        final programsJson = ref
-            .read(programsNotifierProvider.notifier)
-            .getProgramsAsJson();
+        final programsJson = programEntriesJson(
+          ref.read(allProgramEntriesProvider),
+        );
 
         // Dev Tools GLiNEREL: the agent marks Noa's replies nlp_expected.
         // Absent unless this session batches (store builds send no new key).

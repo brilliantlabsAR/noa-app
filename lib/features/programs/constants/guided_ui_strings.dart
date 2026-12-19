@@ -80,6 +80,7 @@ abstract final class GuidedUiStrings {
   static const String stepNameHint = 'Give this step a name\u2026';
   static const String aboutThisStep = 'About this step';
   static const String testRunTooltip = 'Test run this step';
+  static const String stopRunTooltip = 'Running. Tap to stop';
   static const String ranSuccessfully = 'Ran successfully';
   static const String applyLabel = 'Apply';
 
@@ -101,6 +102,22 @@ abstract final class GuidedUiStrings {
   static const String webhookSecretCopied = 'API key copied';
   static const String webhookDefaultName = 'Incoming webhook';
   static const String webhookDefaultKeyName = 'Mini-app webhook';
+  static String webhookKeyInUse(String name, String prefix) =>
+      prefix.isEmpty ? 'API key: $name' : 'API key: $name ($prefix…)';
+  static const String webhookKeySharedHint =
+      'Your webhooks share this key. Lost it? Make a new key.';
+  static const String webhookNewKeyAction = 'Make a new key';
+  static const String webhookNewKeyBusy = 'Making a new key…';
+  static const String webhookNewKeyTitle = 'Make a new key?';
+  static const String webhookNewKeyBody =
+      'Your current key stops working right away. Your webhooks stay '
+      'connected; paste the new key into n8n or any other service that '
+      'calls them.';
+  static const String webhookNewKeyCancel = 'Cancel';
+  static const String webhookNewKeyConfirm = 'Make new key';
+  static const String webhookNewKeyDone = 'New key made. Copy it now.';
+  static const String webhookNewKeyError =
+      'Could not make a new key. Please try again.';
   static const String webhookLoadError =
       'Could not load this webhook. Pull this step open again to retry.';
   static const String webhookCreateError =
@@ -182,6 +199,22 @@ abstract final class GuidedUiStrings {
 
   static const String ttsSkippedPhoneCall =
       'Voice is in use by a phone call — program TTS skipped.';
+
+  // ── Steps / Flow view ──────────────────────────────────────────────────────
+
+  static const String viewSteps = 'Steps';
+  static const String viewFlow = 'Flow';
+  static const String flowRunsTitle = 'HOW IT RUNS';
+  static const String flowUsesTitle = 'WHAT EACH STEP USES';
+  static const String flowStartsApp = 'Starts the app';
+  static const String flowUsesNothing = "Doesn't use earlier steps";
+  static const String flowKindText = 'Text';
+  static const String flowKindImage = 'Photo';
+  static const String flowKindAudio = 'Sound';
+
+  /// e.g. "Photo from Take a photo (step 1)".
+  static String flowUsesFrom(String kind, String stepName, int stepNumber) =>
+      '$kind from $stepName (step $stepNumber)';
 
   // ── Error helper bottom sheet ──────────────────────────────────────────────
 

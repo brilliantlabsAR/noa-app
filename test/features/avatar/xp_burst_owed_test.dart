@@ -1,16 +1,46 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:noa/core/state/app_state.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/features/avatar/providers/xp_burst_provider.dart';
+
+/// Game features on (the default), without the real manager's storage.
+class _GameOnState extends AppStateManager {
+  @override
+  AppState build() => const AppState();
+}
+
+class _GameOffState extends AppStateManager {
+  @override
+  AppState build() => const AppState(gameMode: false);
+}
 
 void main() {
   late ProviderContainer c;
   late XpBurstController xp;
 
   setUp(() {
-    c = ProviderContainer();
+    c = ProviderContainer(
+      overrides: [appStateManagerProvider.overrideWith(_GameOnState.new)],
+    );
     xp = c.read(xpBurstProvider.notifier);
   });
   tearDown(() => c.dispose());
+
+  test('game features off: no coin, nothing owed', () {
+    final off = ProviderContainer(
+      overrides: [appStateManagerProvider.overrideWith(_GameOffState.new)],
+    );
+    addTearDown(off.dispose);
+    final offXp = off.read(xpBurstProvider.notifier);
+
+    offXp.markOwed(XpBurstSource.npc);
+    offXp.trigger(source: XpBurstSource.conversation);
+    offXp.flushOwed();
+
+    expect(offXp.owed, isNull);
+    expect(off.read(xpBurstProvider).isPending, isFalse);
+  });
 
   test('owed burst shows when the close path never raised one', () {
     xp.markOwed(XpBurstSource.npc);

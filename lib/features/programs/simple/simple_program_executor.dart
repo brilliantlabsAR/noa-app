@@ -38,6 +38,7 @@ import 'package:noa/features/programs/notifications/miniapp_webhook_handler.dart
 import 'package:noa/features/programs/notifications/miniapp_webhook_received.dart';
 import 'package:noa/features/programs/providers/program_provider.dart';
 import 'package:noa/features/programs/providers/program_run_status_provider.dart';
+import 'package:noa/features/programs/services/halo_step_needs.dart';
 import 'package:noa/features/programs/services/program_run_reporter.dart';
 import 'package:noa/features/programs/utils/mini_app_http_guard.dart';
 import 'package:noa/features/programs/services/program_run_result.dart';

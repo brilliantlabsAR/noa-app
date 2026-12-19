@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:noa/core/state/app_state.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/overlay/providers/challenge_wizard_provider.dart';
 import 'package:noa/services/game_gateway_service.dart';
@@ -28,6 +30,12 @@ class _FakeChatOverlay extends ChatOverlayNotifier {
   void collapseOverlay() {}
 }
 
+/// Game features on (the default), without the real manager's storage.
+class _GameOnState extends AppStateManager {
+  @override
+  AppState build() => const AppState();
+}
+
 const _opponent = ChallengeOpponentData(userId: 'u2', name: 'Sam');
 
 (ProviderContainer, _FakeGateway) _start() {
@@ -36,6 +44,7 @@ const _opponent = ChallengeOpponentData(userId: 'u2', name: 'Sam');
     overrides: [
       gameGatewayServiceProvider.overrideWithValue(gateway),
       chatOverlayNotifierProvider.overrideWith(_FakeChatOverlay.new),
+      appStateManagerProvider.overrideWith(_GameOnState.new),
     ],
   );
   addTearDown(container.dispose);

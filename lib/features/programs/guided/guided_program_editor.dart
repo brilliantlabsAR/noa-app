@@ -10,6 +10,8 @@ import 'package:noa/core/constants/device_constants.dart';
 import 'package:noa/core/constants/program_constants.dart';
 import 'package:noa/core/router/route_constants.dart';
 import 'package:noa/core/state/app_state_manager.dart';
+import 'package:noa/core/storage/app_storage.dart';
+import 'package:noa/core/storage/storage_keys.dart';
 import 'package:noa/features/navigation/play_media_listener.dart';
 import 'package:noa/features/programs/catalog/graph_validation_issue.dart';
 import 'package:noa/features/programs/constants/guided_editor_keys.dart';
@@ -21,10 +23,12 @@ import 'package:noa/features/programs/guided/guided_error_helper.dart';
 import 'package:noa/features/programs/guided/guided_node_card.dart';
 import 'package:noa/features/programs/ui/pages/guided_node_detail_screen.dart';
 import 'package:noa/features/programs/guided/guided_node_panel.dart';
+import 'package:noa/features/programs/guided/widgets/guided_flow_view.dart';
 import 'package:noa/features/programs/guided/services/node_validation_service.dart';
 import 'package:noa/features/programs/models/program_models.dart';
 import 'package:noa/features/programs/providers/ai_suggestions_provider.dart';
 import 'package:noa/features/programs/providers/program_provider.dart';
+import 'package:noa/features/programs/providers/quick_build_plans_provider.dart';
 import 'package:noa/features/programs/services/program_record_ensurer.dart';
 import 'package:noa/features/programs/services/graph_auto_wire_service.dart';
 import 'package:noa/features/programs/services/program_editor_session.dart';
@@ -41,6 +45,7 @@ import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/core/theme/app_typography.dart';
 import 'package:noa/features/programs/theme/program_theme.dart';
 import 'package:noa/features/programs/services/program_run_reporter.dart';
+import 'package:noa/widgets/sliding_pill_segmented_control.dart';
 
 final _log = Logger('GuidedProgramEditor');
 
@@ -58,6 +63,27 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
     with TickerProviderStateMixin {
   // ── State ────────────────────────────────────────────────────────────────
   bool _isNodePanelOpen = false;
+
+  /// Steps or Flow; the last pick is kept on this phone.
+  GuidedEditorView _view = GuidedEditorView.fromStored(
+    AppStorage.isReady
+        ? AppStorage.instance.getString(StorageKeys.miniAppEditorView)
+        : null,
+  );
+
+  void _setView(GuidedEditorView view) {
+    if (view == _view) {
+      return;
+    }
+    HapticFeedback.selectionClick();
+    setState(() => _view = view);
+    if (AppStorage.isReady) {
+      unawaited(
+        AppStorage.instance.setString(StorageKeys.miniAppEditorView, view.name),
+      );
+    }
+  }
+
   bool _initialAutoFillDone = false;
   bool _suppressAutoFillListener = false;
   Map<String, NodeValidationResult> _validationCache = {};
@@ -134,10 +160,20 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
           return;
         }
         if (resolvedId != widget.program.id) {
+          // The editor for the server id adds the Quick steps instead.
+          final plans = ref.read(quickBuildPlansProvider.notifier);
+          final plan = plans.take(widget.program.id);
+          if (plan != null) {
+            plans.put(resolvedId, plan);
+          }
           context.go(RouteConstants.getProgramEditorRoute(resolvedId));
+          return;
         }
       } catch (e) {
         _log.warning('Could not ensure program on server: $e');
+      }
+      if (mounted) {
+        await _applyQuickPlan();
       }
     });
 
@@ -379,9 +415,41 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
 
   // ── Node operations ───────────────────────────────────────────────────────
 
-  Future<void> _onAddNode(String paletteType, String label) async {
+  /// Adds the steps a new app was made with in Quick mode, once.
+  Future<void> _applyQuickPlan() async {
+    final plan = ref
+        .read(quickBuildPlansProvider.notifier)
+        .take(widget.program.id);
+    if (plan == null) {
+      return;
+    }
+    final graph = ref.read(simpleGraphProvider(widget.program.id));
+    if (graph.nodes.any((n) => !n.isSuggestion)) {
+      return;
+    }
+    for (final step in plan.steps) {
+      if (!mounted) {
+        return;
+      }
+      await _onAddNode(
+        step.paletteType,
+        step.paletteType,
+        extraConfig: step.config,
+      );
+    }
+  }
+
+  Future<void> _onAddNode(
+    String paletteType,
+    String label, {
+    Map<String, dynamic> extraConfig = const {},
+  }) async {
     try {
-      final resolved = _resolveNodeAddition(paletteType);
+      final picked = _resolveNodeAddition(paletteType);
+      final resolved = (
+        actualType: picked.actualType,
+        config: {...picked.config, ...extraConfig},
+      );
 
       final baseName =
           NodeDisplayRegistry.getNodeInfo(paletteType)?.displayName ?? label;
@@ -851,13 +919,29 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
           children: [
             // ── Canvas (full width — panel overlays, does not squeeze rows) ─
             Positioned.fill(
-              child: _buildCanvas(
-                context,
-                orderedNodes,
-                currentNodeId,
-                isRunning,
-                accentColor,
-                pendingSuggestionCount,
+              child: Column(
+                children: [
+                  if (orderedNodes.isNotEmpty) _buildViewSwitch(),
+                  Expanded(
+                    child:
+                        _view == GuidedEditorView.flow &&
+                            orderedNodes.isNotEmpty
+                        ? GuidedFlowView(
+                            nodes: orderedNodes,
+                            stateOf: (node) =>
+                                _resolveNodeState(node, currentNodeId),
+                            onStepTap: _onNodeTap,
+                          )
+                        : _buildCanvas(
+                            context,
+                            orderedNodes,
+                            currentNodeId,
+                            isRunning,
+                            accentColor,
+                            pendingSuggestionCount,
+                          ),
+                  ),
+                ],
               ),
             ),
 
@@ -976,6 +1060,31 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildViewSwitch() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 260),
+          child: SlidingPillSegmentedControl<GuidedEditorView>(
+            segments: const [
+              PillSegment(
+                value: GuidedEditorView.steps,
+                label: GuidedUiStrings.viewSteps,
+              ),
+              PillSegment(
+                value: GuidedEditorView.flow,
+                label: GuidedUiStrings.viewFlow,
+              ),
+            ],
+            selected: _view,
+            onSelected: _setView,
+          ),
         ),
       ),
     );

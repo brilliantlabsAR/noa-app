@@ -21,6 +21,7 @@ import 'package:noa/features/onboarding/providers/welcome_intro_provider.dart';
 import 'package:noa/features/onboarding/ui/pages/welcome_page.dart';
 import 'package:noa/features/programs/guided/guided_program_editor.dart';
 import 'package:noa/features/programs/providers/program_provider.dart';
+import 'package:noa/features/programs/providers/programs_catalog_loader.dart';
 import 'package:noa/widgets/global/navigation_shell.dart';
 
 /// Router configuration with redirect logic driven by [AppState.isLoggedIn].
@@ -448,7 +449,16 @@ class _ProgramEditorLoader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final programsState = ref.watch(programsNotifierProvider);
-    final program = programsState.programsById[programId];
+    var program = programsState.programsById[programId];
+
+    // Not loaded yet: the MiniApps page loads apps a page at a time.
+    if (program == null) {
+      final fetched = ref.watch(programFetchByIdProvider(programId));
+      if (fetched.isLoading) {
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
+      program = fetched.value;
+    }
 
     if (program == null) {
       return Scaffold(

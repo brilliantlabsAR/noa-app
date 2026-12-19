@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:noa/widgets/game_off_badge.dart';
+import 'package:noa/services/game/game_mode_gate.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/core/api/repositories/game_repository.dart';
 import 'package:noa/core/constants/interaction_constants.dart';
 import 'package:noa/features/avatar/providers/my_player_npcs_provider.dart';
@@ -1202,15 +1205,32 @@ class _FriendProfileOverlayState extends ConsumerState<FriendProfileOverlay>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                _isFriend
-                    ? (_profileData.level != null && _profileData.level! > 0
-                          ? 'Lv ${_profileData.level!.toString().padLeft(2, '0')}'
-                          : (_statsLoading ? 'Lv …' : 'Lv 00'))
-                    : 'Lv ??',
-                style: WorldTheme.friendProfileLevel(
-                  context,
-                  fontSize: levelFontSize,
+              Flexible(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        _isFriend
+                            ? (_profileData.level != null &&
+                                      _profileData.level! > 0
+                                  ? 'Lv ${_profileData.level!.toString().padLeft(2, '0')}'
+                                  : (_statsLoading ? 'Lv …' : 'Lv 00'))
+                            : 'Lv ??',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WorldTheme.friendProfileLevel(
+                          context,
+                          fontSize: levelFontSize,
+                        ),
+                      ),
+                    ),
+                    // Game features off: their level still shows, tagged.
+                    if (!_gameOn) ...[
+                      const SizedBox(width: 6),
+                      const GameOffBadge(),
+                    ],
+                  ],
                 ),
               ),
               Row(
@@ -1256,6 +1276,10 @@ class _FriendProfileOverlayState extends ConsumerState<FriendProfileOverlay>
   }
 
   bool get _isFriend => _rel == FriendRequestStatus.friends;
+
+  /// Game features on (profile `gameMode`). Read during build only.
+  bool get _gameOn =>
+      ref.watch(appStateManagerProvider.select((s) => s.gameMode));
 
   FriendLastChallengePreview? get _incomingPreview {
     return _profileData.lastChallenge;
@@ -1469,6 +1493,19 @@ class _FriendProfileOverlayState extends ConsumerState<FriendProfileOverlay>
     }
     if (_cardMode == _ProfileCardMode.requestSent) {
       return _cancelRequestButton(
+        buttonHeight: buttonHeight,
+        buttonFontSize: buttonFontSize,
+      );
+    }
+
+    // Game features off: no match to open; Challenge stays and, tapped,
+    // offers to turn game features back on.
+    if (!_gameOn && _rel == FriendRequestStatus.friends) {
+      return _pillButton(
+        label: 'Challenge',
+        onTap: () => ensureGameModeForFeature(ref.read),
+        color: WorldTheme.profileButtonDisabled,
+        icon: Icons.lock_outline,
         buttonHeight: buttonHeight,
         buttonFontSize: buttonFontSize,
       );

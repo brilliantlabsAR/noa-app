@@ -53,7 +53,6 @@ import 'package:noa/features/posts/providers/dm_providers.dart';
 import 'package:noa/features/posts/providers/post_thread_provider.dart';
 import 'package:noa/features/posts/providers/posts_grid_provider.dart';
 import 'package:noa/features/posts/providers/posts_compose_controller.dart';
-import 'package:noa/features/posts/providers/posts_demo_mode_provider.dart';
 import 'package:noa/features/posts/providers/posts_lists_controller.dart';
 import 'package:noa/features/posts/providers/posts_me_provider.dart';
 import 'package:noa/features/posts/providers/posts_portraits_provider.dart';
@@ -185,8 +184,6 @@ List<ProviderOrFamily> get _userScopedProviders => [
   postsComposeControllerProvider,
   postsListsControllerProvider,
   postsPortraitsProvider,
-  // Demo data is per account too (its "mine" posts are User A's).
-  postsDemoModeProvider,
   // Queued Halo cards are User A's DMs and replies.
   postsHaloCardsProvider,
   // Self-pin ownership flags + Global latch hold User A's pin/coords —

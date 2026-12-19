@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/core/api/api_response.dart';
 import 'package:noa/core/api/repositories/game_repository.dart';
 import 'package:noa/core/constants/fcm_types.dart';
@@ -148,6 +149,10 @@ class ShadowNpcNotifier extends Notifier<ShadowPhase> {
   /// seen this run.
   Future<void> checkMissed() async {
     if (!AuthSessionStore.isLoggedIn) {
+      return;
+    }
+    // Game features off: no shadows (and no read for one).
+    if (!ref.container.read(appStateManagerProvider).gameMode) {
       return;
     }
     // A reveal on screen waiting for its picture: a `shadow_picture_ready`

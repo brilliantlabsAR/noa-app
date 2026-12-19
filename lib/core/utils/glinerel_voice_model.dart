@@ -1,17 +1,13 @@
 import 'package:flutter/foundation.dart';
 
-/// GLiNEREL (on-device memory tags) ships as a voice model in every build, on
-/// iOS and Android: it downloads and loads with the other voice models
-/// wherever full on-device speech is supported.
-///
-/// On Android, with every voice and vision model resident on the NPU, one
-/// more model can push the cDSP past its mapping limit, after which no NPU
-/// model opens until the app process restarts. Set [inBuildOverride] to
-/// false (or return false here) to leave it out.
+/// GLiNEREL (on-device memory tags) ships as a voice model in every build,
+/// on iOS and Android: it downloads and loads with the other voice models.
+/// Kept as one switch so a platform can be left out again without touching
+/// the load sequence.
 abstract final class GlinerelVoiceModel {
   GlinerelVoiceModel._();
 
-  /// Tests pin the answer; null means the default (carried).
+  /// Tests pin the answer; null means every build.
   @visibleForTesting
   static bool? inBuildOverride;
 

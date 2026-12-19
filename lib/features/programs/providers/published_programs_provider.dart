@@ -6,7 +6,9 @@ import 'package:noa/features/programs/providers/programs_catalog_loader.dart';
 
 final _log = Logger('PublishedPrograms');
 
-/// Published community programs from `GET /api/programs/?published=true`.
+/// Published community programs from `GET /api/programs/?published=true`,
+/// loaded a page at a time ([loadMore]) and searched on the server
+/// ([setSearch]).
 ///
 /// Keeps the previous list visible while [refreshInBackground] runs so the
 /// Store tab does not flash empty on tab switches.
@@ -15,10 +17,102 @@ final publishedProgramsCatalogProvider =
       PublishedProgramsCatalog.new,
     );
 
+/// Whether the store has more pages, and whether one is loading.
+typedef StorePaging = ({bool hasMore, bool loadingMore});
+
+final storePagingProvider = NotifierProvider<StorePagingNotifier, StorePaging>(
+  StorePagingNotifier.new,
+);
+
+class StorePagingNotifier extends Notifier<StorePaging> {
+  @override
+  StorePaging build() => (hasMore: false, loadingMore: false);
+
+  void set({required bool hasMore, required bool loadingMore}) {
+    state = (hasMore: hasMore, loadingMore: loadingMore);
+  }
+}
+
 class PublishedProgramsCatalog extends AsyncNotifier<List<Program>> {
+  String _search = '';
+  int _loadedPages = 0;
+  bool _hasMore = false;
+  bool _loadingMore = false;
+
+  /// Bumped on every reset, so a page that lands after a new search or a
+  /// refresh is dropped instead of mixed in.
+  int _generation = 0;
+
   @override
   Future<List<Program>> build() async {
-    return _fetchPublished(ref);
+    return _firstPage();
+  }
+
+  String get search => _search;
+
+  /// Searches the whole store on the server; an empty [query] lists it all.
+  Future<void> setSearch(String query) async {
+    final next = query.trim();
+    if (next == _search) {
+      return;
+    }
+    _search = next;
+    // The current cards stay until the results land: no skeleton flash per
+    // keystroke.
+    state = await AsyncValue.guard(_firstPage);
+  }
+
+  /// Appends the next page, if there is one and none is loading.
+  Future<void> loadMore() async {
+    final current = state.asData?.value;
+    if (current == null || !_hasMore || _loadingMore) {
+      return;
+    }
+    final generation = _generation;
+    _setPaging(loadingMore: true);
+    try {
+      final page = await _fetchPage(
+        ref,
+        page: _loadedPages + 1,
+        search: _search,
+      );
+      if (generation != _generation) {
+        return;
+      }
+      _loadedPages++;
+      _hasMore = page.hasMore;
+      final known = {for (final p in current) p.id};
+      state = AsyncData([
+        ...current,
+        for (final p in page.programs)
+          if (!known.contains(p.id)) p,
+      ]);
+    } catch (e) {
+      _log.warning('Store page ${_loadedPages + 1} failed: $e');
+    } finally {
+      if (generation == _generation) {
+        _setPaging(loadingMore: false);
+      }
+    }
+  }
+
+  Future<List<Program>> _firstPage() async {
+    final generation = ++_generation;
+    _loadingMore = false;
+    final page = await _fetchPage(ref, page: 1, search: _search);
+    if (generation == _generation) {
+      _loadedPages = 1;
+      _hasMore = page.hasMore;
+      _setPaging(loadingMore: false);
+    }
+    return page.programs;
+  }
+
+  void _setPaging({required bool loadingMore}) {
+    _loadingMore = loadingMore;
+    ref
+        .read(storePagingProvider.notifier)
+        .set(hasMore: _hasMore, loadingMore: loadingMore);
   }
 
   /// Optimistically / sync like state for a store listing.
@@ -61,18 +155,21 @@ class PublishedProgramsCatalog extends AsyncNotifier<List<Program>> {
       default:
         break;
     }
-    state = await AsyncValue.guard(() => _fetchPublished(ref));
+    state = await AsyncValue.guard(_firstPage);
   }
 }
 
-Future<List<Program>> _fetchPublished(Ref ref) async {
-  final programsRepo = ref.read(programsRepositoryProvider);
-  final rawList = await programsRepo.listPublishedPrograms();
-
-  _log.info('Fetched ${rawList.length} published programs');
+Future<({List<Program> programs, bool hasMore})> _fetchPage(
+  Ref ref, {
+  required int page,
+  required String search,
+}) async {
+  final result = await ref
+      .read(programsRepositoryProvider)
+      .listPublishedProgramsPage(page: page, search: search);
 
   final list = <Program>[];
-  for (final data in rawList) {
+  for (final data in result.items) {
     try {
       final id = (data['id'] ?? '').toString();
       if (id.isEmpty) {
@@ -83,5 +180,5 @@ Future<List<Program>> _fetchPublished(Ref ref) async {
       _log.warning('Skipping malformed published program: $e');
     }
   }
-  return list;
+  return (programs: list, hasMore: result.hasMore);
 }

@@ -243,7 +243,7 @@ class PostsGridNotifier extends Notifier<PostsGridState> {
 
   /// Whether [loc] falls in [cell]. A server cell's lat/lng is the mean of
   /// its posts, not its centre, so the match is by cell id; cells without
-  /// one (demo data) fall back to half a step round their point.
+  /// one fall back to half a step round their point.
   static bool _sameCell(PostCell cell, PostLocation loc, double grid) {
     final parts = cell.cellId.split(':');
     if (parts.length == 3) {

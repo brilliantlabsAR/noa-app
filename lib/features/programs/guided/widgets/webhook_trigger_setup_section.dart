@@ -12,7 +12,9 @@ import 'package:noa/core/theme/app_text_styles.dart';
 import 'package:noa/core/theme/app_typography.dart';
 import 'package:noa/features/programs/constants/guided_ui_strings.dart';
 import 'package:noa/features/programs/models/personal_api_key.dart';
+import 'package:noa/features/programs/guided/widgets/webhook_key_panel.dart';
 import 'package:noa/features/programs/models/program_webhook.dart';
+import 'package:noa/features/programs/services/webhook_key_reset_service.dart';
 import 'package:noa/features/programs/theme/program_theme.dart';
 import 'package:noa/widgets/local_notification_overlay.dart';
 
@@ -190,6 +192,60 @@ class _WebhookTriggerSetupSectionState
     }
   }
 
+  Future<void> _makeNewKey() async {
+    final oldKeyId = _webhook?.apiKey?.id;
+    if (oldKeyId == null || oldKeyId <= 0) {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(GuidedUiStrings.webhookNewKeyTitle),
+        content: const Text(GuidedUiStrings.webhookNewKeyBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text(GuidedUiStrings.webhookNewKeyCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text(GuidedUiStrings.webhookNewKeyConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final key = await ref
+          .read(webhookKeyResetServiceProvider)
+          .reset(keyId: oldKeyId);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _createdSecret = key.apiKey;
+        _busy = false;
+      });
+      LocalNotification.showSuccess(GuidedUiStrings.webhookNewKeyDone);
+      await _loadExisting();
+    } catch (e, st) {
+      _log.warning('Failed to make a new webhook key: $e', e, st);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _error = GuidedUiStrings.webhookNewKeyError;
+      });
+    }
+  }
+
   String _webhookName() {
     final label = widget.nodeLabel.trim();
     if (label.isEmpty) {
@@ -256,7 +312,7 @@ class _WebhookTriggerSetupSectionState
               ),
             )
           else ...[
-            _CopyField(
+            WebhookCopyField(
               label: GuidedUiStrings.webhookUrlLabel,
               value: url,
               onCopy: () =>
@@ -291,25 +347,20 @@ class _WebhookTriggerSetupSectionState
                     fontSize: 11,
                   ).copyWith(color: AppColors.textSecondary(context)),
                 ),
-            ],
-          ],
-          if ((_createdSecret ?? '').isNotEmpty) ...[
-            const SizedBox(height: 12),
-            _CopyField(
-              label: GuidedUiStrings.webhookSecretLabel,
-              value: _createdSecret!,
-              onCopy: () => unawaited(
-                _copy(_createdSecret!, GuidedUiStrings.webhookSecretCopied),
+              const SizedBox(height: 8),
+              WebhookKeyPanel(
+                apiKey: _webhook!.apiKey,
+                secret: _createdSecret,
+                busy: _busy,
+                onCopySecret: () => unawaited(
+                  _copy(
+                    _createdSecret ?? '',
+                    GuidedUiStrings.webhookSecretCopied,
+                  ),
+                ),
+                onMakeNewKey: () => unawaited(_makeNewKey()),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              GuidedUiStrings.webhookSecretOnceHint,
-              style: AppTypography.body(
-                context,
-                fontSize: 11,
-              ).copyWith(color: ProgramTheme.warning),
-            ),
+            ],
           ],
           if (_error != null) ...[
             const SizedBox(height: 8),
@@ -323,57 +374,6 @@ class _WebhookTriggerSetupSectionState
           ],
         ],
       ),
-    );
-  }
-}
-
-class _CopyField extends StatelessWidget {
-  const _CopyField({
-    required this.label,
-    required this.value,
-    required this.onCopy,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onCopy;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: AppTextStyles.emphasis(context, fontSize: 12)),
-        const SizedBox(height: 6),
-        Container(
-          decoration: BoxDecoration(
-            color: ProgramTheme.slateFieldBgLight,
-            borderRadius: const BorderRadius.all(Radius.circular(10)),
-            border: Border.all(color: ProgramTheme.slateFieldBorderLight),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  value,
-                  style: AppTextStyles.input(
-                    context,
-                    fontSize: 12,
-                  ).copyWith(fontWeight: FontWeight.w500),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 2,
-                ),
-              ),
-              IconButton(
-                tooltip: GuidedUiStrings.webhookCopyTooltip,
-                icon: Icon(Icons.copy, color: AppColors.textSecondary(context)),
-                onPressed: onCopy,
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

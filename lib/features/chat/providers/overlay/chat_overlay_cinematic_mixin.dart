@@ -249,9 +249,13 @@ mixin _ChatOverlayCinematicMixin
 
   /// While active, [showOverlayExpanded] / [showOverlay] are no-ops unless
   /// [userInitiated] is true.
-  void beginBackgroundToolSession() {
+  /// [collapseOpenChat] false keeps a chat the user has open (a mini-app
+  /// run asked for in that chat); it still stops the chat popping open.
+  void beginBackgroundToolSession({bool collapseOpenChat = true}) {
     _backgroundToolSessionDepth++;
-    _collapseIfExpandedForPassiveFlow();
+    if (collapseOpenChat) {
+      _collapseIfExpandedForPassiveFlow();
+    }
   }
 
   void endBackgroundToolSession() {

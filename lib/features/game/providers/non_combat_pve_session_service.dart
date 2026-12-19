@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
+import 'package:noa/services/game/game_mode_gate.dart';
 import 'package:noa/core/api/repositories/game_repository.dart';
 import 'package:noa/core/constants/fcm_types.dart';
 import 'package:noa/core/constants/interaction_constants.dart';
@@ -176,6 +177,9 @@ class NonCombatPveSessionService {
     final trimmedSlug = profileSlug.trim();
     if (trimmedSlug.isEmpty) {
       _log.warning('startAndBegin: missing profile_slug');
+      return false;
+    }
+    if (!ensureGameModeForFeature(_ref.read)) {
       return false;
     }
 

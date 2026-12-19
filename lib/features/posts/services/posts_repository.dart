@@ -8,8 +8,6 @@ import 'package:noa/core/api/endpoints.dart';
 import 'package:noa/features/posts/models/dm_models.dart';
 import 'package:noa/features/posts/models/post_models.dart';
 import 'package:noa/features/posts/models/posts_error_text.dart';
-import 'package:noa/features/posts/providers/posts_demo_mode_provider.dart';
-import 'package:noa/features/posts/services/demo_posts_repository.dart';
 
 final _log = Logger('PostsRepository');
 
@@ -306,9 +304,5 @@ class PostsRepository extends BaseRepository {
 }
 
 final postsRepositoryProvider = Provider<PostsRepository>((ref) {
-  // Developer tools demo: made-up posts and chats, no server.
-  if (ref.watch(postsDemoModeProvider)) {
-    return DemoPostsRepository(ref, apiClient: ref.read(apiClientProvider));
-  }
   return PostsRepository(apiClient: ref.read(apiClientProvider));
 });

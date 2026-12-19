@@ -44,12 +44,13 @@ class ModelConstants {
   static const String glinerelEnginesPath = '$orgPrefix/GLiNEREL-72m';
 
   // Pinned on BOTH platforms (Android too, unlike the other models): the
-  // short commit is sent as `model_rev` and Narrative accepts only the ones
-  // it knows (glinerel-v1). A change must reach Narrative before it ships.
+  // short commit is sent as `model_rev`, which Narrative stores as sent.
+  // Android 97796e04 (AndroidSDK 0.7.2) adds the Pixel 10 google_tensor_g5
+  // bundle; its Snapdragon hexrt bundle is the same bytes as 4a87f6cc.
   static const String glinerelIosRevision =
       'a9e63d69c66f739cc0f2fbc0827407e9b26a0280';
   static const String glinerelAndroidRevision =
-      '4a87f6cce14c4fa07a4b256c06e1de2a86f23c84';
+      '97796e046e5ef081e8c4955fc66e2a130b500124';
 
   // ── LFM2.5-VL (on-device captioning) ──────────────────────────
   // Platform start type: [VasPlatformModelSettings.vlmModelType]

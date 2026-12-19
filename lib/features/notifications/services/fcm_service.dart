@@ -26,6 +26,7 @@ import 'package:noa/services/game/game_inbox_payload.dart';
 import 'package:noa/services/messaging/app_message_channel.dart';
 import 'package:noa/services/messaging/app_message_parser.dart';
 import 'package:noa/services/messaging/app_message_router.dart';
+import 'package:noa/services/messaging/game_app_message.dart';
 import 'package:noa/services/permission_service.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -252,6 +253,15 @@ class FcmService extends _$FcmService {
   Future<void> handleForegroundMessage(RemoteMessage message) async {
     final data = Map<String, dynamic>.from(message.data);
     final silent = data.isNotEmpty && isSilentFcmData(data);
+    final appMessage = data.isEmpty
+        ? null
+        : AppMessageParser.parseFromRemoteMessage(message);
+    // Game features off: no toast either; the router drops the message.
+    if (appMessage != null &&
+        !ref.read(appStateManagerProvider).gameMode &&
+        isGameAppMessage(appMessage)) {
+      return;
+    }
 
     final notification = message.notification;
     if (notification != null && !silent) {
@@ -268,11 +278,6 @@ class FcmService extends _$FcmService {
       );
     }
 
-    if (data.isEmpty) {
-      return;
-    }
-
-    final appMessage = AppMessageParser.parseFromRemoteMessage(message);
     if (appMessage == null) {
       return;
     }

@@ -83,8 +83,8 @@ const List<VasModelDisplayInfo> kVasModelDisplayInfos = [
     subtitle: 'Who said what in notes (Nemotron)',
     icon: Icons.groups_rounded,
   ),
-  // Builds that carry it ([GlinerelVoiceModel.inBuild]: every build by
-  // default): loads after Speaker Split and stays resident.
+  // Builds that carry it ([GlinerelVoiceModel.inBuild]: every build): loads
+  // after Speaker Split and stays resident.
   VasModelDisplayInfo(
     id: ModelId.glinerel,
     label: 'Memory Tags',

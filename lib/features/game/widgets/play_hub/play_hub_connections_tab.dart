@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/core/theme/retro_animations.dart';
 import 'package:noa/features/connections/models/story_connection.dart';
@@ -29,6 +30,24 @@ class PlayHubConnectionsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Game features off: say so instead of the lists (nothing is fetched).
+    if (!ref.watch(appStateManagerProvider.select((s) => s.gameMode))) {
+      return Center(
+        child: SingleChildScrollView(
+          child: PlayHubMessage(
+            text:
+                'Game features are off. Connections, circles and advice '
+                'come back when you turn them on.',
+            actionLabel: 'Turn on',
+            onAction: () {
+              unawaited(
+                ref.read(appStateManagerProvider.notifier).setGameMode(true),
+              );
+            },
+          ),
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

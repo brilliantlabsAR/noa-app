@@ -176,8 +176,11 @@ class GuidedNodeCard extends StatelessWidget {
     );
   }
 
-  Color _iconBgColor() {
-    return switch (nodeState) {
+  Color _iconBgColor() => stateColor(nodeState);
+
+  /// Icon colour for a step in [state]; shared with the Flow view.
+  static Color stateColor(GuidedNodeState state) {
+    return switch (state) {
       GuidedNodeState.valid => _kValidColor,
       GuidedNodeState.invalid => _kInvalidColor,
       GuidedNodeState.executing => _kExecutingColor,

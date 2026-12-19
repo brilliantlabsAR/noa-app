@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/features/advice/providers/advice_summary_provider.dart';
 import 'package:noa/features/circles/providers/circle_provider.dart';
 import 'package:noa/features/connections/providers/story_connection_provider.dart';
@@ -26,8 +27,12 @@ final playHubChatsPendingProvider = Provider<bool>(
 /// Connections tab has something new: the circle waiting on the player, an
 /// unread advice summary or a connection waiting on the player. A new daily
 /// chapter is not here: it waits in the callout over the avatar. A failed or
-/// pending read counts as nothing (no dot on a guess).
+/// pending read counts as nothing (no dot on a guess). Game features off:
+/// no dot, and the lists behind it are not fetched.
 final playHubConnectionsPendingProvider = Provider<bool>((ref) {
+  if (!ref.watch(appStateManagerProvider.select((s) => s.gameMode))) {
+    return false;
+  }
   if (ref.watch(playHubCirclePendingProvider)) {
     return true;
   }

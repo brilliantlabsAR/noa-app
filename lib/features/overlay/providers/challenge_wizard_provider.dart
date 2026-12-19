@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
+import 'package:noa/services/game/game_mode_gate.dart';
 import 'package:noa/core/constants/interaction_constants.dart';
 import 'package:noa/core/utils/api_user_message.dart';
 import 'package:noa/core/constants/header_brand_constants.dart';
@@ -97,6 +98,9 @@ class ChallengeWizardNotifier extends Notifier<ChallengeWizardState> {
   // ── Lifecycle ──────────────────────────────────────────────────────────────
 
   void start(ChallengeOpponentData opponent) {
+    if (!ensureGameModeForFeature(ref.read)) {
+      return;
+    }
     _createInboxAckId = null;
     state = ChallengeWizardState(isActive: true, opponent: opponent);
     // Dismiss Genesis — only one interaction at a time. collapseOverlay()

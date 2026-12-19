@@ -29,24 +29,88 @@ class ProgramsRepository {
   /// `GET /api/programs/` with no query params.
   Future<List<Map<String, dynamic>>> listPrograms() async {
     _log.fine('Fetching programs list');
+    // Page by page so no single response carries every graph; the app still
+    // needs the whole list (voice runs by name, installed badges).
+    final all = <Map<String, dynamic>>[];
+    for (var page = 1; page <= _ownListMaxPages; page++) {
+      final result = await _getProgramsPage(
+        page: page,
+        pageSize: ownListPageSize,
+      );
+      all.addAll(result.items);
+      if (!result.hasMore) {
+        break;
+      }
+    }
+    _log.fine('Programs list response: ${all.length} program(s)');
+    return all;
+  }
 
-    final response = await _apiClient.get<dynamic>(ApiEndpoints.programs);
-
+  /// Every app the user owns as `{id, name, description, updatedAt}`, from
+  /// `GET /api/programs/index/`: small and unpaged, for voice and name checks.
+  /// Null when the server predates the index (404): callers then use
+  /// [listPrograms].
+  Future<List<Map<String, dynamic>>?> listProgramIndex() async {
+    final response = await _apiClient.get<dynamic>(
+      '${ApiEndpoints.programs}index/',
+    );
     switch (response) {
       case ApiSuccess(:final data):
-        if (data is List) {
-          final list = data
-              .map((e) => e is Map<String, dynamic> ? e : <String, dynamic>{})
-              .toList();
-          _log.fine('Programs list response: ${list.length} program(s)');
-          return list;
+        if (data is! List) {
+          return null;
         }
-        _log.warning(
-          'Unexpected programs response format: ${data.runtimeType}',
-        );
-        return [];
+        return [
+          for (final e in data)
+            if (e is Map<String, dynamic>) e,
+        ];
       case ApiError(:final exception):
-        _log.warning('Failed to fetch programs: $exception');
+        if (exception.statusCode == 404) {
+          _log.info('Programs index not on this server — using the full list');
+          return null;
+        }
+        throw exception;
+    }
+  }
+
+  /// One page of the user's own apps, newest first, with full rows.
+  /// [search] runs on the server (name, description, tag).
+  Future<ProgramListPage> listProgramsPage({
+    required int page,
+    String search = '',
+  }) {
+    return _getProgramsPage(
+      page: page,
+      pageSize: ownListPageSize,
+      extra: {if (search.trim().isNotEmpty) 'search': search.trim()},
+    );
+  }
+
+  /// Own-apps page size. 50 keeps each response small; most people fit in one.
+  static const int ownListPageSize = 50;
+
+  /// Store page size: about two screens of cards.
+  static const int storePageSize = 20;
+
+  /// Stop after this many own-app pages (10,000 apps) whatever `next` says.
+  static const int _ownListMaxPages = 200;
+
+  /// One page of `GET /api/programs/` (`page` / `page_size`). A server that
+  /// predates paging answers with the whole list as a bare array: that is
+  /// returned as one page with no more after it.
+  Future<ProgramListPage> _getProgramsPage({
+    required int page,
+    required int pageSize,
+    Map<String, dynamic> extra = const {},
+  }) async {
+    final response = await _apiClient.get<dynamic>(
+      ApiEndpoints.programs,
+      queryParameters: {...extra, 'page': '$page', 'page_size': '$pageSize'},
+    );
+    switch (response) {
+      case ApiSuccess(:final data):
+        return ProgramListPage.fromResponse(data);
+      case ApiError(:final exception):
+        _log.warning('Failed to fetch programs page $page: $exception');
         throw exception;
     }
   }
@@ -321,26 +385,28 @@ class ProgramsRepository {
   /// **Backend contract:** only rows with `published == true` (and approved
   /// moderation if applicable). May include programs from any author. Must NOT
   /// be the same unfiltered list as [listPrograms].
-  Future<List<Map<String, dynamic>>> listPublishedPrograms() async {
-    _log.info('Fetching published programs');
-    final response = await _apiClient.get<dynamic>(
-      ApiEndpoints.programs,
-      queryParameters: {'published': 'true'},
+  ///
+  /// One page at a time, newest approval first. [search] runs on the server
+  /// (name, description, tag), so it finds apps on pages not loaded yet.
+  Future<ProgramListPage> listPublishedProgramsPage({
+    required int page,
+    int pageSize = storePageSize,
+    String search = '',
+  }) async {
+    _log.info('Fetching published programs page $page');
+    final result = await _getProgramsPage(
+      page: page,
+      pageSize: pageSize,
+      extra: {
+        'published': 'true',
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+      },
     );
-
-    switch (response) {
-      case ApiSuccess(:final data):
-        if (data is List) {
-          final list = data
-              .map((e) => e is Map<String, dynamic> ? e : <String, dynamic>{})
-              .toList();
-          _log.info('Published programs response: ${list.length} program(s)');
-          return list;
-        }
-        return [];
-      case ApiError(:final exception):
-        throw exception;
-    }
+    _log.info(
+      'Published programs page $page: ${result.items.length} '
+      'of ${result.count ?? '?'}',
+    );
+    return result;
   }
 
   /// In-flight miniapp jobs (`queued` / `pending`).
@@ -373,7 +439,7 @@ class ProgramsRepository {
   /// for the discover_mini_apps RPC tool.
   Future<String> discoverMiniAppsJson() async {
     try {
-      final programs = await listPrograms();
+      final programs = await listProgramIndex() ?? await listPrograms();
       final simplified = programs.map((p) {
         return {
           'name': (p['name'] ?? '').toString(),
@@ -449,3 +515,40 @@ final programsRepositoryProvider = Provider<ProgramsRepository>((ref) {
   final apiClient = ref.read(apiClientProvider);
   return ProgramsRepository(apiClient: apiClient);
 });
+
+/// One page of a program list response.
+class ProgramListPage {
+  const ProgramListPage({
+    required this.items,
+    required this.hasMore,
+    this.count,
+  });
+
+  final List<Map<String, dynamic>> items;
+  final bool hasMore;
+
+  /// Total across all pages, when the server says.
+  final int? count;
+
+  /// Reads `{count, next, results}`, or a bare array from a server without
+  /// paging (the whole list, nothing after it).
+  factory ProgramListPage.fromResponse(Object? data) {
+    List<Map<String, dynamic>> rows(Object? raw) => raw is List
+        ? [
+            for (final e in raw)
+              if (e is Map<String, dynamic>) e,
+          ]
+        : const [];
+    if (data is List) {
+      return ProgramListPage(items: rows(data), hasMore: false);
+    }
+    if (data is Map<String, dynamic>) {
+      return ProgramListPage(
+        items: rows(data['results']),
+        hasMore: data['next'] != null,
+        count: (data['count'] as num?)?.toInt(),
+      );
+    }
+    return const ProgramListPage(items: [], hasMore: false);
+  }
+}

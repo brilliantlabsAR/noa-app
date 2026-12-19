@@ -294,6 +294,14 @@ abstract final class StorageKeys {
   /// on (the default), so existing apps get it without a migration.
   static const miniAppHaloResultOffPrefix = 'miniapp_halo_result_off_v1_';
 
+  /// Last build mode picked in the mini-app create sheet: `quick` or
+  /// `studio` (this phone). Absent = quick.
+  static const miniAppBuildMode = 'miniapp_build_mode_v1';
+
+  /// Last view picked in the mini-app editor: `steps` or `flow` (this
+  /// phone). Absent = steps.
+  static const miniAppEditorView = 'miniapp_editor_view_v1';
+
   // ───────────────────────────────────────────────────────────────────────
   // User Prefs Blob (unified deep-merge tree)
   // ───────────────────────────────────────────────────────────────────────

@@ -1194,7 +1194,7 @@ class VasModelLoadSequence {
         );
       }
 
-      // Memory tags (GLiNEREL, iOS and Android): same rules as Speaker Split,
+      // Memory tags (GLiNEREL, every build): same rules as Speaker Split,
       // right after it, so its compile lands on the loading screen too and
       // the first note or conversation finds it Ready.
       if (GlinerelVoiceModel.inBuild) {
@@ -1450,7 +1450,7 @@ class VasModelLoadSequence {
           logTag: logTag,
         );
         unawaited(notesModel);
-        // Memory tags (iOS and Android) after the notes model, the same way.
+        // Memory tags (every build) after the notes model, the same way.
         if (GlinerelVoiceModel.inBuild) {
           unawaited(
             _startResidentInBackground(

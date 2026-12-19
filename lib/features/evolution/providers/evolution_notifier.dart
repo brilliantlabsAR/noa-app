@@ -6,6 +6,7 @@ import 'package:noa/core/api/mappers/user_profile_from_api.dart';
 import 'package:noa/core/api/repositories/evolution_repository.dart';
 import 'package:noa/core/api/repositories/profile_repository.dart';
 import 'package:noa/core/constants/interaction_constants.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/core/utils/vas_capability.dart';
 import 'package:noa/features/avatar/current_user_avatar_provider.dart';
 import 'package:noa/features/evolution/models/evolution_state.dart';

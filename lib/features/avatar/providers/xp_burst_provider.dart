@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
+import 'package:noa/core/state/app_state_manager.dart';
 
 /// What the player just finished — the burst copy and gating differ per source.
 enum XpBurstSource { pvp, npc, miniapp, conversation, capture, wear }
@@ -77,8 +78,14 @@ class XpBurstController extends Notifier<XpBurstSignal> {
   /// The server has just awarded XP for [source]; the burst itself comes
   /// later, when the encounter ends.
   void markOwed(XpBurstSource source) {
+    if (!_gameOn) {
+      return;
+    }
     _owed = source;
   }
+
+  /// Game features off (profile `gameMode`): no growth, so no coin.
+  bool get _gameOn => ref.read(appStateManagerProvider).gameMode;
 
   /// Shows the owed burst, if the normal close path has not already.
   void flushOwed() {
@@ -107,6 +114,9 @@ class XpBurstController extends Notifier<XpBurstSignal> {
   void trigger({required XpBurstSource source, int? points}) {
     if (_owed == source) {
       _owed = null;
+    }
+    if (!_gameOn) {
+      return;
     }
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final last = _lastTriggerMs;

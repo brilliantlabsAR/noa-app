@@ -93,6 +93,24 @@ class ApiKeysRepository extends BaseRepository {
     }
   }
 
+  /// Gives key [id] new secret text and returns it once in
+  /// [PersonalApiKey.apiKey]; the old text stops working at once. Same id,
+  /// so webhooks on the key keep working; no new key counts toward the limit.
+  /// 404 `api_key_not_found` when the key is not the user's or is revoked.
+  Future<PersonalApiKey> rotateKey(int id) async {
+    final response = await apiClient.post<Map<String, dynamic>>(
+      ApiEndpoints.userApiKeyRotate(id.toString()),
+      fromJson: (json) => json,
+    );
+
+    switch (response) {
+      case ApiSuccess(:final data):
+        return PersonalApiKey.fromJson(data);
+      case ApiError(:final exception):
+        throw exception;
+    }
+  }
+
   ApiKey _parseKey(Map<String, dynamic> json) {
     return ApiKey.fromJson({
       r'$id': json['id'] ?? json[r'$id'] ?? '',

@@ -34,7 +34,13 @@ import 'package:noa/features/programs/providers/program_run_status_provider.dart
 import 'package:noa/features/programs/providers/programs_catalog_loader.dart';
 import 'package:noa/features/programs/providers/programs_session_host.dart';
 import 'package:noa/features/programs/providers/published_programs_provider.dart';
+import 'package:noa/features/programs/providers/quick_build_plans_provider.dart';
 import 'package:noa/features/programs/providers/run_popup_open_provider.dart';
+import 'package:noa/features/programs/providers/run_popup_request_provider.dart';
+import 'package:noa/features/programs/providers/store_install_provider.dart';
+import 'package:noa/features/library/widgets/store_install_feedback.dart';
+import 'package:noa/features/library/widgets/store_install_flight.dart';
+import 'package:noa/features/library/widgets/store_install_progress.dart';
 import 'package:noa/features/programs/services/program_record_ensurer.dart';
 import 'package:noa/features/programs/services/programs_cloud_service.dart';
 import 'package:noa/features/programs/services/programs_publish_service.dart';
@@ -73,12 +79,36 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
   bool _showLibrary = true; // true = Library tab, false = Store tab
   String? _selectedStoreTag; // null = "All", or a StoreTags value
 
+  /// Typing pauses this long before the store is searched on the server.
+  static const Duration _storeSearchDelay = Duration(milliseconds: 350);
+  Timer? _storeSearchTimer;
+
+  /// The search text once typing has paused: the Library searches the
+  /// server with it, so apps on pages not loaded yet are found too.
+  String _settledSearch = '';
+
+  /// The next store page loads once the list is this close to its end.
+  static const double _storeLoadMoreExtent = 600;
+
   // GlobalKeys for the version badge on each store card (popup anchor).
   final Map<String, VersionSnapshot?> _selectedVersions = {};
   // Set of store programIds that the current user OWNS (published, not forked).
   final Set<String> _ownedPublishedIds = {};
   // Store programIds currently being installed → shows progress overlay.
   final Set<String> _installingIds = {};
+
+  /// Store cards by program id, so an installed one can fly from where it is.
+  final Map<String, GlobalKey> _storeCardKeys = {};
+  final Map<String, int> _storeCardColorIndex = {};
+
+  /// Bumped when an app lands in the Library tab: the tab gives a bounce.
+  int _libraryTabBump = 0;
+
+  /// How long an installed app's card stays checked before it flies.
+  static const Duration _installDoneHold = Duration(milliseconds: 520);
+
+  /// How long the new app's card is pointed out once Library is open.
+  static const Duration _newAppHighlight = Duration(seconds: 3);
   @override
   bool get wantKeepAlive => true;
 
@@ -142,6 +172,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
 
   @override
   void dispose() {
+    _storeSearchTimer?.cancel();
     final slot = _headerSlot;
     if (slot != null) {
       // After the frame: providers cannot change while the tree finalizes.
@@ -198,6 +229,36 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       });
     });
 
+    // The chat's run chip asked for this run's popup ("View"). The page
+    // swipe is still settling, so open it after a short beat.
+    ref.listen<String?>(runPopupRequestProvider, (prev, next) {
+      if (next == null) {
+        return;
+      }
+      ref.read(runPopupRequestProvider.notifier).clear();
+      Future<void>.delayed(const Duration(milliseconds: 450), () {
+        if (!context.mounted ||
+            !_showLibrary ||
+            ref.read(runPopupOpenProvider) != null) {
+          return;
+        }
+        MiniAppRunLauncher.open(context, next);
+      });
+    });
+
+    // Store search covers every page, so it runs on the server.
+    ref.listen<String>(librarySearchQueryProvider, (prev, next) {
+      _storeSearchTimer?.cancel();
+      _storeSearchTimer = Timer(_storeSearchDelay, () {
+        if (mounted) {
+          setState(() => _settledSearch = next.trim());
+          unawaited(
+            ref.read(publishedProgramsCatalogProvider.notifier).setSearch(next),
+          );
+        }
+      });
+    });
+
     ref.listen<bool>(pendingProgramCreateProvider, (prev, next) {
       if (next) {
         _openPendingProgramCreate();
@@ -236,31 +297,36 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
           // the header and the search bar, fading toward the screen edges
           // like Noa's chat.
           Positioned.fill(
-            child: _EdgeFade(
-              solidFrom: ProgramMiniAppGridLayout.tabsTop(context),
-              solidUntil: ProgramMiniAppGridLayout.bottomChromeHeight(context),
-              child: HeaderAwareContent(
-                scrollable: true,
-                padding: EdgeInsets.only(
-                  left: ProgramMiniAppGridLayout.sidePadding,
-                  right: ProgramMiniAppGridLayout.sidePadding,
-                  top: ProgramMiniAppGridLayout.gridTopPadding(context),
-                  // Clear the search bar, the home indicator and the fade
-                  // above the bar so the last row ends fully visible.
-                  bottom:
-                      ProgramMiniAppGridLayout.bottomChromeHeight(context) +
-                      _EdgeFade.bottomFadeLead +
-                      ProgramMiniAppGridLayout.rowSpacing,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onListScroll,
+              child: _EdgeFade(
+                solidFrom: ProgramMiniAppGridLayout.tabsTop(context),
+                solidUntil: ProgramMiniAppGridLayout.bottomChromeHeight(
+                  context,
                 ),
-                suppressHeaderPadding: true,
-                useBottomSafeArea: false,
-                // Content based on selected tab — single key so coach marks
-                // track the visible grid (Library or Store) correctly.
-                child: KeyedSubtree(
-                  key: ref.read(coachMarkKeysProvider).miniAppsLibraryAreaKey,
-                  child: _showLibrary
-                      ? _buildEmbeddedPrograms(context, searchQuery)
-                      : _buildStorePrograms(context, searchQuery),
+                child: HeaderAwareContent(
+                  scrollable: true,
+                  padding: EdgeInsets.only(
+                    left: ProgramMiniAppGridLayout.sidePadding,
+                    right: ProgramMiniAppGridLayout.sidePadding,
+                    top: ProgramMiniAppGridLayout.gridTopPadding(context),
+                    // Clear the search bar, the home indicator and the fade
+                    // above the bar so the last row ends fully visible.
+                    bottom:
+                        ProgramMiniAppGridLayout.bottomChromeHeight(context) +
+                        _EdgeFade.bottomFadeLead +
+                        ProgramMiniAppGridLayout.rowSpacing,
+                  ),
+                  suppressHeaderPadding: true,
+                  useBottomSafeArea: false,
+                  // Content based on selected tab — single key so coach marks
+                  // track the visible grid (Library or Store) correctly.
+                  child: KeyedSubtree(
+                    key: ref.read(coachMarkKeysProvider).miniAppsLibraryAreaKey,
+                    child: _showLibrary
+                        ? _buildEmbeddedPrograms(context, searchQuery)
+                        : _buildStorePrograms(context, searchQuery),
+                  ),
                 ),
               ),
             ),
@@ -273,38 +339,61 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
             right: 24,
             child: KeyedSubtree(
               key: ref.read(coachMarkKeysProvider).miniAppsTabsRowKey,
-              child: SlidingPillSegmentedControl<bool>(
-                selected: _showLibrary,
-                onSelected: (showLibrary) {
-                  if (!showLibrary && _showLibrary) {
-                    unawaited(
-                      ref
-                          .read(publishedProgramsCatalogProvider.notifier)
-                          .refreshInBackground(),
-                    );
-                  }
-                  setState(() => _showLibrary = showLibrary);
-                },
-                segments: [
-                  PillSegment<bool>(
-                    value: true,
-                    label: 'Library',
-                    iconBuilder: (color) =>
-                        Icon(Icons.apps_rounded, size: 18, color: color),
-                  ),
-                  PillSegment<bool>(
-                    value: false,
-                    label: 'Store',
-                    iconBuilder: (color) =>
-                        Icon(Icons.storefront_outlined, size: 18, color: color),
-                  ),
-                ],
+              child: LibraryTabBounce(
+                bump: _libraryTabBump,
+                child: SlidingPillSegmentedControl<bool>(
+                  selected: _showLibrary,
+                  onSelected: (showLibrary) {
+                    if (showLibrary && !_showLibrary) {
+                      _clearNewAppHighlightSoon();
+                    }
+                    if (!showLibrary && _showLibrary) {
+                      unawaited(
+                        ref
+                            .read(publishedProgramsCatalogProvider.notifier)
+                            .refreshInBackground(),
+                      );
+                    }
+                    setState(() => _showLibrary = showLibrary);
+                  },
+                  segments: [
+                    PillSegment<bool>(
+                      value: true,
+                      label: 'Library',
+                      iconBuilder: (color) =>
+                          Icon(Icons.apps_rounded, size: 18, color: color),
+                    ),
+                    PillSegment<bool>(
+                      value: false,
+                      label: 'Store',
+                      iconBuilder: (color) => Icon(
+                        Icons.storefront_outlined,
+                        size: 18,
+                        color: color,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// Store tab near the end of the list: fetch its next page.
+  bool _onListScroll(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical ||
+        notification.metrics.extentAfter >= _storeLoadMoreExtent) {
+      return false;
+    }
+    if (!_showLibrary) {
+      unawaited(ref.read(publishedProgramsCatalogProvider.notifier).loadMore());
+    } else if (_settledSearch.isEmpty) {
+      unawaited(ref.read(ownProgramsPagerProvider.notifier).loadMore());
+    }
+    return false;
   }
 
   /// Store tab content - shows published community programs
@@ -448,15 +537,33 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
           );
         }
 
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: programMiniAppGridDelegate(context),
-          itemCount: filteredPrograms.length,
-          itemBuilder: (context, index) {
-            final program = filteredPrograms[index];
-            return _buildStoreProgramCard(context, program, index);
-          },
+        final loadingMore = ref.watch(
+          storePagingProvider.select((p) => p.loadingMore),
+        );
+        return Column(
+          children: [
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: programMiniAppGridDelegate(context),
+              itemCount: filteredPrograms.length,
+              itemBuilder: (context, index) {
+                final program = filteredPrograms[index];
+                return _buildStoreProgramCard(context, program, index);
+              },
+            ),
+            if (loadingMore)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );
@@ -562,12 +669,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
     Program program,
     int index,
   ) {
-    return ProgramGridCard(
-      program: program,
-      mode: ProgramGridCardMode.store,
-      colorIndex: index,
-      onTap: () => _openStoreInfoSheet(context, program),
-      onLongPress: () => _openStoreInfoSheet(context, program),
+    _storeCardColorIndex[program.id] = index;
+    return KeyedSubtree(
+      key: _storeCardKeys.putIfAbsent(program.id, GlobalKey.new),
+      child: StoreInstallProgress(
+        storeProgramId: program.id,
+        child: ProgramGridCard(
+          program: program,
+          mode: ProgramGridCardMode.store,
+          colorIndex: index,
+          onTap: () => _openStoreInfoSheet(context, program),
+          onLongPress: () => _openStoreInfoSheet(context, program),
+        ),
+      ),
     ).animate().fadeIn(duration: 250.ms, curve: Curves.easeOut);
   }
 
@@ -716,8 +830,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
   }) async {
     // Show installing progress on the store card.
     setState(() => _installingIds.add(storeProgram.id));
+    final installs = ref.read(storeInstallProvider.notifier);
+    Program? installed;
     try {
-      await _doInstallProgram(
+      installed = await _doInstallProgram(
         context,
         storeProgram,
         openEditor: openEditor,
@@ -727,15 +843,93 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       if (mounted) {
         setState(() => _installingIds.remove(storeProgram.id));
       }
+      if (installed == null || openEditor) {
+        installs.clear(storeProgram.id);
+      }
+    }
+    if (installed != null && !openEditor && mounted) {
+      await _landInLibrary(storeProgram, installed);
     }
   }
 
-  Future<void> _doInstallProgram(
+  /// Done: the card shows its check, lifts out of the store and flies into
+  /// the Library tab, which bounces; Library then points the app out.
+  Future<void> _landInLibrary(Program storeProgram, Program installed) async {
+    HapticFeedback.mediumImpact();
+    await Future<void>.delayed(_installDoneHold);
+    if (!mounted) {
+      return;
+    }
+    final from = _onScreenRect(_storeCardKeys[storeProgram.id]);
+    final to = _libraryTabRect();
+    final card = ProgramGridCard(
+      program: storeProgram,
+      mode: ProgramGridCardMode.store,
+      colorIndex: _storeCardColorIndex[storeProgram.id] ?? 0,
+    );
+    // The grid closes the gap while the card is in the air.
+    ref
+        .read(publishedProgramsCatalogProvider.notifier)
+        .removeProgram(storeProgram.id);
+    ref.read(storeInstallProvider.notifier).clear(storeProgram.id);
+    _storeCardKeys.remove(storeProgram.id);
+    if (from != null && to != null) {
+      await StoreInstallFlight.fly(
+        context: context,
+        from: from,
+        to: to,
+        card: card,
+      );
+    }
+    if (!mounted) {
+      return;
+    }
+    HapticFeedback.lightImpact();
+    setState(() => _libraryTabBump++);
+    ref.read(recentlyInstalledProgramProvider.notifier).set(installed.id);
+  }
+
+  /// [key]'s widget in global coordinates, when any of it is on screen.
+  Rect? _onScreenRect(GlobalKey? key) {
+    final box = key?.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !box.attached) {
+      return null;
+    }
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    final screen = Offset.zero & MediaQuery.sizeOf(context);
+    return rect.overlaps(screen) ? rect : null;
+  }
+
+  /// The Library half of the Library / Store switch.
+  Rect? _libraryTabRect() {
+    final row = _onScreenRect(
+      ref.read(coachMarkKeysProvider).miniAppsTabsRowKey,
+    );
+    if (row == null) {
+      return null;
+    }
+    return Rect.fromLTWH(row.left, row.top, row.width / 2, row.height);
+  }
+
+  void _clearNewAppHighlightSoon() {
+    if (ref.read(recentlyInstalledProgramProvider) == null) {
+      return;
+    }
+    Future<void>.delayed(_newAppHighlight, () {
+      if (mounted) {
+        ref.read(recentlyInstalledProgramProvider.notifier).clear();
+      }
+    });
+  }
+
+  /// The installed copy, or null when the user cancelled or it failed.
+  Future<Program?> _doInstallProgram(
     BuildContext context,
     Program storeProgram, {
     bool openEditor = false,
     VersionSnapshot? versionOverride,
   }) async {
+    final installs = ref.read(storeInstallProvider.notifier);
     String finalName = storeProgram.name;
 
     // Check for duplicate name
@@ -743,7 +937,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
     if (notifier.isNameDuplicate(finalName)) {
       final newName = await _showRenameDialog(context, finalName);
       if (newName == null) {
-        return; // User cancelled rename
+        return null; // User cancelled rename
       }
       finalName = newName;
     }
@@ -756,7 +950,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
           duration: const Duration(seconds: 4),
         );
       }
-      return;
+      return null;
     }
 
     Program? installedToSave;
@@ -764,6 +958,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       _log.info(
         'Installing store program via download API id=${storeProgram.id}',
       );
+      installs.set(storeProgram.id, StoreInstallStage.adding);
       var row = await ref
           .read(programsRepositoryProvider)
           .downloadProgram(storeProgram.id);
@@ -797,6 +992,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
 
       _log.info('Installed program from store (id=$serverId, nodes copied).');
       notifier.addProgram(installedToSave);
+      installs.set(storeProgram.id, StoreInstallStage.fetchingSteps);
       try {
         await ref
             .read(programNodesNotifierProvider.notifier)
@@ -804,20 +1000,22 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       } catch (syncErr) {
         _log.warning('Post-install node sync failed (non-fatal): $syncErr');
       }
+      installs.set(storeProgram.id, StoreInstallStage.done);
     } catch (e) {
       _log.severe('Failed to install program from store: $e');
       if (context.mounted) {
         LocalNotification.showError(
-          '❌ Install failed: could not save to cloud. Please try again.',
+          'Install failed: could not save to cloud. Please try again.',
           duration: const Duration(seconds: 5),
         );
       }
-      return;
+      return null;
     }
 
     if (openEditor && context.mounted) {
       context.push(RouteConstants.getProgramEditorRoute(installedToSave.id));
     }
+    return installedToSave;
   }
 
   Widget _buildEmbeddedPrograms(BuildContext context, String searchQuery) {
@@ -846,13 +1044,21 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
     final isHydrating =
         isProgramsLoading || hydrationStates.any((s) => s.isLoading);
 
+    // The app just installed from the store, pointed out once.
+    final newAppId = ref.watch(recentlyInstalledProgramProvider);
+
     // Keep Store catalog warm so fork update badges can compare versions.
     ref.watch(publishedProgramsCatalogProvider);
 
-    // Filter programs based on search query
+    // Searching: the server's matches across every page (the loaded apps
+    // stand in until they arrive), then the same local filter.
+    final searchSource = _settledSearch.isEmpty || searchQuery.isEmpty
+        ? programs
+        : ref.watch(ownProgramsSearchProvider(_settledSearch)).value ??
+              programs;
     final filteredPrograms = searchQuery.isEmpty
         ? programs
-        : programs.where((p) {
+        : searchSource.where((p) {
             final query = searchQuery.toLowerCase();
             return p.name.toLowerCase().contains(query) ||
                 p.description.toLowerCase().contains(query) ||
@@ -1039,13 +1245,28 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
             itemBuilder: (context, index) {
               final program = filteredPrograms[index];
               final latestStoreVersion = _latestStoreVersionFor(program);
-              return ProgramLibraryGridCard(
+              final card = ProgramLibraryGridCard(
                 colorIndex: index,
                 program: program,
                 latestStoreVersion: latestStoreVersion,
                 onDelete: () => _deleteProgram(context, program),
               );
+              return program.id == newAppId ? NewAppGlow(child: card) : card;
             },
+          ),
+        if (searchQuery.isEmpty &&
+            ref.watch(ownProgramsPagerProvider.select((p) => p.loadingMore)))
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
           ),
       ],
     );
@@ -1099,15 +1320,16 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
     ref.read(libraryCreatingProgramProvider.notifier).setCreating(true);
 
     // Show the creation modal first
-    final program = await ProgramCreationModal.show(context);
+    final created = await ProgramCreationModal.show(context);
 
     // Modal closed — restore search input.
     ref.read(libraryCreatingProgramProvider.notifier).setCreating(false);
 
     // User cancelled
-    if (program == null) {
+    if (created == null) {
       return;
     }
+    final program = created.program;
 
     var programToSave = program;
     try {
@@ -1187,6 +1409,14 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
       );
     }
     ref.read(programsNotifierProvider.notifier).addProgram(programToSave);
+
+    // Keyed by the final id so the editor adds the Quick steps on open.
+    final quickPlan = created.quickPlan;
+    if (quickPlan != null) {
+      ref
+          .read(quickBuildPlansProvider.notifier)
+          .put(programToSave.id, quickPlan);
+    }
 
     if (context.mounted) {
       context.push(RouteConstants.getProgramEditorRoute(programToSave.id));

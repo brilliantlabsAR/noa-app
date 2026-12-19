@@ -33,6 +33,18 @@ void main() {
     expect(msg.toLowerCase(), isNot(contains('enqueue')));
   });
 
+  test('game action with game features off says how to turn them on', () {
+    final msg = userFacingApiMessage(
+      const ApiException(
+        type: ApiExceptionType.forbidden,
+        message: 'You do not have permission to perform this action.',
+        statusCode: 403,
+        errorCode: ApiErrorCodes.gameModeOff,
+      ),
+    );
+    expect(msg, 'Game features are off. Turn them on in Settings to play.');
+  });
+
   test('formats nested details field errors', () {
     final msg = userFacingApiMessage(
       ApiException.validation(
