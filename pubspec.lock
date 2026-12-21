@@ -1411,58 +1411,58 @@ packages:
     dependency: "direct main"
     description:
       name: mmkv
-      sha256: "24425555dfba986426a44aaf3fd33db7257b4f6609afc31325f9abe842e767ee"
+      sha256: df3009112a9a0e77de9db5c3c14ce79e7815a80f9dec9691697506b7ac7c9043
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.3"
+    version: "2.5.0"
   mmkv_android:
     dependency: transitive
     description:
       name: mmkv_android
-      sha256: "390f453ba1bd6691eaf921ceaf9c18abde4ca9c99a6f0e9c621277d9d6dd0baa"
+      sha256: "90c6d420c0295b470864c17f7026c77ec652445b257b7d0b1bb39e56ae7fef6d"
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.3"
+    version: "2.5.0"
   mmkv_ios:
     dependency: transitive
     description:
       name: mmkv_ios
-      sha256: "503a330672e7a6e90feedd0615ac1e427ac756aebfc9d0cda3c0af9aaa9cdee3"
+      sha256: "95bcf98c1de8a466ace8bf4502ea50af75b6cabc81a2c615925270114d0d092d"
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.3"
+    version: "2.5.0"
   mmkv_linux:
     dependency: transitive
     description:
       name: mmkv_linux
-      sha256: "65fd6cad917b55a03f2c44cf3db7cf95e6eae014942e08db1fa36ab4d6fbc39b"
+      sha256: f65e2fd2977bc7264c0434d68da489e1b693d4ebdfe421e5c7cc72ae83aa2ff7
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.3"
+    version: "2.5.0"
   mmkv_ohos:
     dependency: transitive
     description:
       name: mmkv_ohos
-      sha256: "4d1850a6d579584efc0ee284500087249faba60ef025ec1733c7688242d64818"
+      sha256: b83f670d90d324913f24245ad95cb6c342f340de17a717f19295ec4d990cf09b
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.3"
+    version: "2.5.0"
   mmkv_platform_interface:
     dependency: transitive
     description:
       name: mmkv_platform_interface
-      sha256: bef7422b14f84297fe637adc82b9fe018155a429fcbaef53efb06ecf005b0288
+      sha256: "74a3136856dae2e8d80dbfc692b719bffbcfa9f51c3694b491d52cd7bd8448fa"
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.0"
+    version: "2.5.0"
   mmkv_win32:
     dependency: transitive
     description:
       name: mmkv_win32
-      sha256: d5db1c2e0198fb85b1ab7062cb48e2030512d6b510aac1fd0d78e195e2d35e46
+      sha256: f3b918ef0f190a938a3ba54112d4579b8f144208fad8a80d181571709bbb1e94
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.3"
+    version: "2.5.0"
   nm:
     dependency: transitive
     description:
