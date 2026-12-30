@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:logging/logging.dart';
 import 'package:noa/core/utils/glinerel_voice_model.dart';
 import 'package:noa/core/utils/image_scene_gate_capability.dart';
+import 'package:noa/core/utils/vas_capability.dart';
 import 'package:noa/core/utils/vlm_capability.dart';
 import 'package:noa/core/utils/vlm_pipeline_tier.dart';
 import 'package:noa/features/ai_models/models/model_id.dart';
@@ -423,10 +424,11 @@ class VasModelLoadSequence {
       return;
     }
 
-    // Never race VLM compile against TTS startModel / warm-up.
+    // Never race VLM compile against TTS startModel / warm-up. An own-key
+    // session never loads TTS, so only a start still in flight holds it back.
     if (requireTtsReady) {
       final tts = registry.statusOf(ModelId.tts);
-      if (tts.isLoading || !tts.isReady) {
+      if (tts.isLoading || (!tts.isReady && !VlmCapability.runsWithOwnKey)) {
         _log.info(
           '[$logTag] Vision warm deferred — TTS not Ready '
           '(phase=${tts.phase.name})',
@@ -477,7 +479,7 @@ class VasModelLoadSequence {
       }
       if (requireTtsReady) {
         final tts = registry.statusOf(ModelId.tts);
-        if (tts.isLoading || !tts.isReady) {
+        if (tts.isLoading || (!tts.isReady && !VlmCapability.runsWithOwnKey)) {
           _log.info(
             '[$logTag] Vision warm aborted at start — TTS not Ready '
             '(phase=${tts.phase.name})',
@@ -736,6 +738,11 @@ class VasModelLoadSequence {
         return;
       }
 
+      if (id == ModelId.smartTurn && !VasCapability.smartTurnNeeded) {
+        _log.info('[$logTag] Skip Smart Turn (own key: the agent ends turns)');
+        return;
+      }
+
       if (id == ModelId.vlm && !VisionPipelineConfig.captionEnabled) {
         _log.info('[$logTag] Skip VLM (raw-only vision tier)');
         return;
@@ -907,9 +914,7 @@ class VasModelLoadSequence {
     }
 
     if (!speechOnDevice) {
-      _log.info(
-        '[$logTag] Hybrid tier — loading SpeakerId (no Whisper/TTS/VLM)',
-      );
+      _log.info('[$logTag] Hybrid tier — loading SpeakerId (no Whisper/TTS)');
 
       await runStep(
         id: ModelId.speakerId,
@@ -923,6 +928,23 @@ class VasModelLoadSequence {
           await prefetchInvalidateIfAllowed(ModelId.speakerId);
         },
       );
+
+      // Own key: captions still run on this phone. The vision-only pass
+      // skips every speech step.
+      if (scope == VasModelLoadScope.full &&
+          VlmCapability.runsWithOwnKey &&
+          (includeVlmWarmCache || mode == VasModelLoadMode.prefetch)) {
+        await run(
+          registry: registry,
+          mode: mode,
+          checkpoint: checkpoint,
+          progress: progress,
+          logTag: logTag,
+          scope: VasModelLoadScope.vlmOnly,
+          shouldAbort: shouldAbort,
+          skipVlmEncoder: skipVlmEncoder,
+        );
+      }
       return;
     }
 

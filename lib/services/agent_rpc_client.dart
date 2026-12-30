@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 import 'package:noa/controllers/livekit_controller.dart';
 import 'package:noa/core/constants/interaction_constants.dart';
 import 'package:noa/core/utils/vas_capability.dart';
+import 'package:noa/core/utils/vlm_capability.dart';
 import 'package:noa/core/utils/vlm_pipeline_tier.dart';
 import 'package:noa/features/ai_models/models/model_id.dart';
 import 'package:noa/features/ai_models/providers/model_registry_notifier.dart';
@@ -107,12 +108,70 @@ class AgentRpcClient extends _$AgentRpcClient {
   /// Retry/backoff, coalescing and stale-ack handling live in the driver so
   /// they are unit-tested without a room.
   late final AgentAttentionDriver _attention = AgentAttentionDriver(
-    send: (state, {required speakOnFailure}) => _call('set_attention', {
-      'state': state.value,
-    }, speakOnFailure: speakOnFailure),
+    send: _sendAttention,
     isTransportReady: _isAgentTransportReady,
     log: (message) => _log.info('[RPC] $message'),
   );
+
+  /// Open note whose live words the agent should send. Part of every
+  /// `set_attention(capturing)`, so the resend after a reconnect asks again.
+  String? _liveNoteId;
+  void Function(String noteId, {required bool granted})? _onLiveNoteReply;
+
+  Future<String> _sendAttention(
+    AgentAttentionState state, {
+    required bool speakOnFailure,
+  }) async {
+    final noteId = state == AgentAttentionState.capturing ? _liveNoteId : null;
+    final result = await _call(
+      'set_attention',
+      attentionPayload(state, liveNoteId: noteId),
+      speakOnFailure: speakOnFailure,
+    );
+    if (noteId != null && !isFailure(result)) {
+      _onLiveNoteReply?.call(noteId, granted: parseLiveTranscript(result));
+    }
+    return result;
+  }
+
+  static Map<String, dynamic> attentionPayload(
+    AgentAttentionState state, {
+    String? liveNoteId,
+  }) => {
+    'state': state.value,
+    if (liveNoteId != null) ...{'live_transcript': true, 'note_id': liveNoteId},
+  };
+
+  /// Whether the agent will send the note's words. An older agent answers
+  /// without the field, which means no.
+  static bool parseLiveTranscript(String result) {
+    try {
+      final decoded = jsonDecode(result);
+      return decoded is Map && decoded['live_transcript'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Asks for the words of the note that just opened. [onReply] runs for
+  /// every answer, also after a reconnect in the middle of the note.
+  Future<void> startLiveNote(
+    String noteId, {
+    required void Function(String noteId, {required bool granted}) onReply,
+  }) async {
+    _liveNoteId = noteId;
+    _onLiveNoteReply = onReply;
+    await resendCapturing();
+  }
+
+  /// The note closed: the next `set_attention` ends it on the agent.
+  void clearLiveNote() {
+    _liveNoteId = null;
+  }
+
+  Future<void> resendCapturing() async {
+    await _attention.resend(AgentAttentionState.capturing);
+  }
 
   /// Whether [configureVasListeningAgent] is currently running.
   bool get isConfiguringVasListening => _configuringVasListening;
@@ -351,12 +410,14 @@ class AgentRpcClient extends _$AgentRpcClient {
     }
   }
 
-  /// Syncs [set_image_captioning] — true only for full on-device + VLM caption.
+  /// Syncs [set_image_captioning] — true only when captions run on the phone
+  /// (full on-device, or an own-key session on a phone that captions).
   Future<void> syncImageCaptioningFromPipeline() async {
     final mode = ref.read(liveKitControllerProvider).voiceSessionMode;
     final enabled = ImageCaptioningRpcPolicy.enabled(
       mode: mode,
       captionEnabled: VisionPipelineConfig.captionEnabled,
+      ownKeyVision: VlmCapability.runsWithOwnKey,
     );
     final agentIdentity = ref.read(liveKitControllerProvider).agent?.identity;
     final result = await setImageCaptioning(enabled);

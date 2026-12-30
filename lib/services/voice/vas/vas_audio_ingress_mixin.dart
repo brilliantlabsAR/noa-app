@@ -103,6 +103,8 @@ mixin _VasAudioIngressMixin on _$VoiceActivityService, VasStateMixin {
       if (n >= PipelineConfig.onDeviceWhisperMaxAccumulationSamples - 16000) {
         unawaited(_rotateCapturingAmbientStt());
       }
+    } else if (p == VoiceActivityPhase.listening && _isNoteTakingActive) {
+      ref.read(cloudNoteLiveProvider).addSamples(samples);
     }
 
     if (p == VoiceActivityPhase.conversing && _shouldFeedSttSamples()) {

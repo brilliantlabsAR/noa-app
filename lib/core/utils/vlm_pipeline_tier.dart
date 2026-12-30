@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:noa/core/utils/glinerel_voice_model.dart';
 import 'package:noa/core/utils/image_scene_gate_capability.dart';
 import 'package:noa/core/utils/user_prefs.dart';
+import 'package:noa/core/utils/vas_capability.dart';
 import 'package:noa/core/utils/vlm_capability.dart';
 import 'package:noa/features/ai_models/models/model_id.dart';
 import 'package:noa/features/ai_models/models/pipeline_config.dart';
@@ -38,6 +40,7 @@ extension VlmPipelineTierX on VlmPipelineTier {
         return needsTextEmbedding;
       case ModelId.smartTurn:
         return PipelineConfig.smartTurnEnabled &&
+            VasCapability.smartTurnNeeded &&
             (kVasVoicePrefetchModelOrder.contains(id) ||
                 kVasListeningPrefetchModelOrder.contains(id));
       default:
@@ -69,7 +72,12 @@ extension VlmPipelineTierX on VlmPipelineTier {
 abstract final class VisionPipelineConfig {
   VisionPipelineConfig._();
 
-  static VlmPipelineTier currentTier() => UserPrefs().vlmPipelineTier;
+  /// Test override: the saved tier needs device storage.
+  @visibleForTesting
+  static VlmPipelineTier? debugTier;
+
+  static VlmPipelineTier currentTier() =>
+      debugTier ?? UserPrefs().vlmPipelineTier;
 
   static bool get isRawOnly => currentTier() == VlmPipelineTier.rawOnly;
 
@@ -82,22 +90,25 @@ abstract final class VisionPipelineConfig {
   /// Prefetch / connect download order for the active speech + vision tier.
   ///
   /// [includeVision] false for Phone/glassless — voice only (no VLM/CLIP/Gemma).
+  /// Without on-device speech, vision is added only for own-key sessions
+  /// ([VlmCapability.runsWithOwnKey]).
   static List<ModelId> prefetchOrder({
     bool? speechOnDevice,
     bool includeVision = true,
   }) {
     final speech = speechOnDevice ?? true;
-    if (!speech) {
-      return List<ModelId>.from(kVasListeningPrefetchModelOrder);
+    final order = List<ModelId>.from(
+      speech ? kVasVoicePrefetchModelOrder : kVasListeningPrefetchModelOrder,
+    );
+    if (!VasCapability.smartTurnNeeded) {
+      order.remove(ModelId.smartTurn);
     }
 
-    final tier = currentTier();
-    final order = List<ModelId>.from(kVasVoicePrefetchModelOrder);
-
-    if (!includeVision) {
+    if (!includeVision || (!speech && !VlmCapability.runsWithOwnKey)) {
       return order;
     }
 
+    final tier = currentTier();
     if (tier.needsVlm && VlmCapability.isPlatformVlmCapable) {
       order.add(ModelId.vlm);
     }

@@ -34,13 +34,10 @@ abstract final class VasAiLoadingUi {
     bool? speechOnDevice,
   }) {
     final speech = speechOnDevice ?? VasCapability.isOnDeviceSpeechSupported();
-    if (!speech) {
-      return List<ModelId>.from(kVasListeningPrefetchModelOrder);
-    }
-    if (!includeVlm) {
-      return List<ModelId>.from(kVasVoicePrefetchModelOrder);
-    }
-    return VisionPipelineConfig.prefetchOrder(speechOnDevice: true);
+    return VisionPipelineConfig.prefetchOrder(
+      speechOnDevice: speech,
+      includeVision: includeVlm,
+    );
   }
 
   static String subtitleFor({

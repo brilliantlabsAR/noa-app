@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/core/utils/image_scene_gate_capability.dart';
 import 'package:noa/core/utils/user_prefs.dart';
+import 'package:noa/core/utils/vas_capability.dart';
 import 'package:noa/core/utils/vlm_capability.dart';
 import 'package:noa/core/utils/vlm_pipeline_tier.dart';
 import 'package:noa/features/ai_models/ai_models.dart';
@@ -321,7 +322,8 @@ class VisionLanguageService extends _$VisionLanguageService {
       // Whisper back now. An in-flight caption does this on its abort path.
       unawaited(_parkVlmAndRestoreWhisper());
     }
-    if (VisionPipelineConfig.captionEnabled) {
+    if (VisionPipelineConfig.captionEnabled &&
+        VasCapability.isOnDeviceSpeechSupported()) {
       unawaited(_logWhisperReadyAfterPreempt(now, reason));
     }
   }
@@ -1000,6 +1002,10 @@ class VisionLanguageService extends _$VisionLanguageService {
   void _restoreWhisperInBackground(ModelRegistry registry) {
     if (registry.usesAndroidResidentLayout) {
       // Android: Whisper never leaves Hexagon for vision.
+      return;
+    } else if (!VasCapability.isOnDeviceSpeechSupported() &&
+        !(ref.read(modelRegistryProvider)[ModelId.whisper]?.isReady ?? false)) {
+      // Own key: the agent does speech-to-text, no Whisper to bring back.
       return;
     } else {
       registry.loadWhisperComponentsInBackground();

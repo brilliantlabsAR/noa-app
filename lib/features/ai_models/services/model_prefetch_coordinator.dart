@@ -320,7 +320,8 @@ class ModelPrefetchCoordinator with WidgetsBindingObserver {
       );
       return;
     }
-    if (!VasCapability.isOnDeviceSpeechSupported()) {
+    if (!VasCapability.isOnDeviceSpeechSupported() &&
+        !VlmCapability.runsWithOwnKey) {
       return;
     }
     if (!VlmCapability.isPlatformVlmCapable) {

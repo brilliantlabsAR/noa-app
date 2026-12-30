@@ -204,6 +204,9 @@ class ModelPrefetchCheckpoint {
     }
     await ensureRevisionStamp();
     for (final id in kVasListeningOnlyModelIds) {
+      if (id == ModelId.smartTurn && !VasCapability.smartTurnNeeded) {
+        continue;
+      }
       final key = _diskKeyFor(id);
       if (key == null) {
         continue;
@@ -256,6 +259,9 @@ class ModelPrefetchCheckpoint {
     await ensureRevisionStamp();
     for (final id in kVasPrefetchModelOrder) {
       if (!includeVlm && kVisionPrefetchModelIds.contains(id)) {
+        continue;
+      }
+      if (id == ModelId.smartTurn && !VasCapability.smartTurnNeeded) {
         continue;
       }
       // Marked by its own setup step only — a voice-only load never fetches it.

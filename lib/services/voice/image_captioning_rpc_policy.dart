@@ -4,16 +4,19 @@ import 'package:noa/services/voice/voice_session_mode.dart';
 
 /// When the client may send `set_image_captioning(true)`.
 ///
-/// Hybrid/cloud must keep this false so the agent still forwards raw
-/// `user_image` JPEGs to Narrative.
+/// Plain hybrid must keep this false so the agent still forwards raw
+/// `user_image` JPEGs to Narrative. An own-key session on a phone that
+/// captions ([ownKeyVision]) sends captions like full on-device.
 abstract final class ImageCaptioningRpcPolicy {
   ImageCaptioningRpcPolicy._();
 
   static bool enabled({
     required VoiceSessionMode mode,
     required bool captionEnabled,
+    bool ownKeyVision = false,
   }) {
-    return mode == VoiceSessionMode.fullOnDevice && captionEnabled;
+    return (mode == VoiceSessionMode.fullOnDevice || ownKeyVision) &&
+        captionEnabled;
   }
 
   /// The agent's `set_image_captioning` reply says it now drops raw

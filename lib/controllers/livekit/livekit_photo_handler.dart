@@ -611,7 +611,8 @@ mixin _LiveKitPhotoHandler on _$LiveKitController {
       }
 
       final useOnDeviceVlm =
-          state.voiceSessionMode == VoiceSessionMode.fullOnDevice &&
+          (state.voiceSessionMode == VoiceSessionMode.fullOnDevice ||
+              VlmCapability.runsWithOwnKey) &&
           VlmCapability.isSupported(device) &&
           VisionPipelineConfig.captionEnabled;
 

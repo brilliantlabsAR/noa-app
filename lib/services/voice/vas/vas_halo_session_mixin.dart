@@ -12,6 +12,7 @@ mixin VasHaloSessionMixin on _$VoiceActivityService, VasStateMixin {
   void _showListeningHint({int delay = 400});
   Future<void> _teardownBleAudioListener();
   Future<void> preloadModels();
+  void _dropCloudNote();
 
   // ── Halo start / stop ─────────────────────────────────────────
 
@@ -33,6 +34,7 @@ mixin VasHaloSessionMixin on _$VoiceActivityService, VasStateMixin {
     if (ref.read(isNoteTakingActiveProvider)) {
       _log.info('[VAS] Stale note-taking flag cleared — new Halo session');
       ref.read(isNoteTakingActiveProvider.notifier).state = false;
+      _dropCloudNote();
     }
 
     // If models are not loaded yet, wait for preload to finish.

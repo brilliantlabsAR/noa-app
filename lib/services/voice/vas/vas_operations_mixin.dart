@@ -251,6 +251,7 @@ mixin VasOperationsMixin on _$VoiceActivityService, VasStateMixin {
       _overlayEndDebounceTimer?.cancel();
       _listeningGuardTimer?.cancel();
       _postOverlayMicWatchdogTimer?.cancel();
+      _freeNoteTimer?.cancel();
       _stopGlasslessMicLivenessWatchdog();
       _tearDownMicPipeline();
     });

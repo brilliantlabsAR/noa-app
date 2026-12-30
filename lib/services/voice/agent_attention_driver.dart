@@ -105,6 +105,20 @@ final class AgentAttentionDriver {
     _sync.invalidate();
   }
 
+  /// Sends [state] again although it may be acked, because what goes with it
+  /// changed. A different state requested meanwhile wins and nothing is sent.
+  Future<String> resend(AgentAttentionState state) async {
+    while (_drain != null) {
+      await _drain;
+    }
+    final desired = _sync.desired;
+    if (desired != null && desired != state) {
+      return AgentAttentionSync.ackPayload(desired);
+    }
+    invalidate();
+    return request(state, speakOnFailure: false);
+  }
+
   /// Waits until the agent has acked [state] (or the request fails).
   ///
   /// If the transport is down, waits up to [transportWait] for it to come

@@ -199,6 +199,21 @@ void main() {
       });
     });
 
+    test('a goodbye cut off by an overlay does not end the next chat', () {
+      fakeAsync((async) {
+        final overlay = OverlayFlag();
+        final c = makeContainer(overlay: overlay);
+        initCoordinator(c);
+        driveAgentSpeaking(c, async, true);
+        coord(c).endAfterGoodbye(reason: 'user_goodbye');
+        setOverlay(c, overlay, true);
+        driveAgentSpeaking(c, async, false);
+        setOverlay(c, overlay, false);
+        coord(c).clearStaleAgentSpeaking();
+        expect(coord(c).isEndingAfterGoodbye, isFalse);
+      });
+    });
+
     test('no-op while agent audio is live', () {
       fakeAsync((async) {
         final c = makeContainer();

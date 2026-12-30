@@ -428,6 +428,25 @@ mixin _LiveKitTranscriptionHandler on _$LiveKitController {
     });
     _log.info('[NOA_EVENT] noa.event handler registered');
 
+    // ── noa.note_transcript ───────────────────────────────────────────────────
+    _room?.unregisterTextStreamHandler(CloudNoteMessage.topic);
+    _room?.registerTextStreamHandler(CloudNoteMessage.topic, (
+      TextStreamReader reader,
+      String identity,
+    ) async {
+      if (!identity.startsWith('agent-')) {
+        return;
+      }
+      try {
+        final raw = await reader.readAll();
+        if (ref.mounted && ref.read(cloudNoteLiveProvider).onMessage(raw)) {
+          await _endNoteForDailyLimit();
+        }
+      } catch (e) {
+        _log.warning('[NOTE_CLOUD] noa.note_transcript failed: $e');
+      }
+    });
+
     // ── noa.reply_id (Dev Tools GLiNEREL) ─────────────────────────────────────
     // The agent's ID for a Noa reply + the exact text it pushed to Narrative:
     // tagged on the phone and sent back in a `user_nlp` batch.
@@ -481,12 +500,20 @@ mixin _LiveKitTranscriptionHandler on _$LiveKitController {
     _log.info('[AGENT_SESSION] lk.agent.session handler registered');
   }
 
+  /// The agent reports the limit twice, up to half a minute apart: as an event
+  /// and at the end of the note's live words. The first one ends the note.
+  Future<void> _endNoteForDailyLimit() =>
+      ref.read(voiceActivityServiceProvider.notifier).endNoteForDailyLimit();
+
   void _handleNoaEvent(Map<dynamic, dynamic> decoded) {
     final type = decoded['type'] as String?;
     switch (type) {
       case LiveKitAgentConstants.noaEventTypeQuotaExceeded:
         if (ref.mounted) {
           ref.read(quotaNotifierProvider.notifier).markExceeded();
+          // First, so the limit message lands in the chat after the note's
+          // rows are cleared.
+          unawaited(_endNoteForDailyLimit());
           unawaited(_onQuotaExceeded());
         }
       case LiveKitAgentConstants.noaEventTypeAssistantError:
@@ -504,7 +531,7 @@ mixin _LiveKitTranscriptionHandler on _$LiveKitController {
       case LiveKitAgentConstants.noaEventTypeSessionEnded:
         if (ref.mounted) {
           // The agent leaves conversing on a goodbye: drop the cached ack so
-          // the next turn (talking over the goodbye, or "Hey Noa") sends
+          // the next turn ("Hey Noa" or a tap) sends
           // set_attention(conversing) again instead of skipping it.
           ref
               .read(agentRpcClientProvider.notifier)

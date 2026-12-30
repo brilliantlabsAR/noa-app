@@ -225,7 +225,8 @@ abstract final class SessionConnectModelGate {
     if (glasslessPhone) {
       return false;
     }
-    if (mode != VoiceSessionMode.fullOnDevice) {
+    if (mode != VoiceSessionMode.fullOnDevice &&
+        !VlmCapability.runsWithOwnKey) {
       return false;
     }
     return VisionPipelineConfig.captionEnabled;
@@ -243,7 +244,7 @@ abstract final class SessionConnectModelGate {
       case VoiceSessionMode.hybridListening:
         return VisionPipelineConfig.prefetchOrder(
           speechOnDevice: false,
-          includeVision: false,
+          includeVision: includeVision,
         );
       case VoiceSessionMode.fullOnDevice:
         return VisionPipelineConfig.prefetchOrder(

@@ -641,6 +641,9 @@ mixin VasStateMixin on _$VoiceActivityService {
   /// `_inferSuspended` or mic gate if a resume race slipped through.
   Timer? _postOverlayMicWatchdogTimer;
 
+  /// Ends a Hybrid note at the free plan's length.
+  Timer? _freeNoteTimer;
+
   // ── Glassless mic-liveness watchdog (phone-call / focus interruption) ─────
   /// Last phone-mic chunk timestamp — a call can pause the recorder silently.
   DateTime? _lastGlasslessChunkAt;

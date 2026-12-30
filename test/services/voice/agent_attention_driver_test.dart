@@ -62,6 +62,31 @@ void main() {
       expect(t.sent.length, 1);
     });
 
+    test(
+      'resend sends an acked state again, after what is in flight',
+      () async {
+        final t = _FakeTransport();
+        final d = t.driver();
+        unawaited(d.request(AgentAttentionState.capturing));
+        final resent = d.resend(AgentAttentionState.capturing);
+        expect(t.sent.length, 1);
+        t.pending[0].complete(_ack(AgentAttentionState.capturing));
+        await pumpEventQueue();
+        expect(t.sent.length, 2);
+        t.pending[1].complete(_ack(AgentAttentionState.capturing));
+        expect(await resent, _ack(AgentAttentionState.capturing));
+      },
+    );
+
+    test('resend gives way to a newer state', () async {
+      final t = _FakeTransport()..scripted.add(_ack);
+      final d = t.driver();
+      await d.request(AgentAttentionState.conversing);
+      await d.resend(AgentAttentionState.capturing);
+      expect(t.sent, [AgentAttentionState.conversing]);
+      expect(d.acked, AgentAttentionState.conversing);
+    });
+
     test('flap during in-flight sends only latest afterwards', () async {
       final t = _FakeTransport();
       final d = t.driver();

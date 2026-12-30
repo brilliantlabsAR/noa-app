@@ -251,6 +251,7 @@ class ConversationCoordinator extends _$ConversationCoordinator {
         state != ConversationPhase.awaitingAgent) {
       return;
     }
+    _clearGoodbye();
     _transitionTo(
       ConversationPhase.awaitingUserSpeech,
       '[COORD] Conversation entered → awaitingUserSpeech (10 s guard)',
@@ -531,6 +532,7 @@ class ConversationCoordinator extends _$ConversationCoordinator {
     if (!_isStaleAgentSpeaking()) {
       return;
     }
+    _clearGoodbye();
     _transitionTo(
       ConversationPhase.idle,
       '[COORD] Stale agentSpeaking after overlay → idle',

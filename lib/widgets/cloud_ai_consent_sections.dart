@@ -69,12 +69,13 @@ class _CloudAiConsentSectionsState extends State<CloudAiConsentSections> {
   bool get _speechOnDevice =>
       !_capabilityKnown || !VasCapability.usesCloudAgentSpeech();
 
-  /// Photos are described on this phone only in a full on-device session
-  /// with captions on — the same gates the photo upload uses; otherwise
+  /// Photos are described on this phone only in a full on-device or own-key
+  /// session with captions on — the same gates the photo upload uses; otherwise
   /// automatic photos go up for a cloud description.
   bool get _describesPhotosOnDevice =>
       !_capabilityKnown ||
-      (!VasCapability.usesCloudAgentSpeech() &&
+      ((!VasCapability.usesCloudAgentSpeech() ||
+              VlmCapability.runsWithOwnKey) &&
           VlmCapability.isPlatformVlmCapable &&
           VisionPipelineConfig.captionEnabled);
 
