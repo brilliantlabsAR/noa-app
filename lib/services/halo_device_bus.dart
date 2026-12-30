@@ -10,6 +10,7 @@ import 'package:noa/controllers/device_controller.dart'
 import 'package:noa/core/constants/standby_config.dart';
 import 'package:noa/services/ble_gatt_busy_retry.dart';
 import 'package:noa/services/halo_audio_tx_bridge.dart';
+import 'package:noa/services/halo_text_hold.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'halo_device_bus.g.dart';
@@ -65,6 +66,22 @@ class BleSendQueue {
 @Riverpod(keepAlive: true)
 class HaloDeviceBus extends _$HaloDeviceBus {
   final BleSendQueue _queue = BleSendQueue();
+
+  /// Writes that draw over the whole Halo screen. Held while a live text
+  /// step owns it (its own script / cursor / captions flags still go out;
+  /// mic, speaker, standby and photo traffic is untouched).
+  static const Set<int> _drawsOverLiveText = {
+    DeviceProtocolFlags.setLayoutFlag,
+    DeviceProtocolFlags.lightStatusFlag,
+    DeviceProtocolFlags.speechWaveFlag,
+    DeviceProtocolFlags.messageResponseFlag,
+    DeviceProtocolFlags.textSpriteFlag,
+    DeviceProtocolFlags.clearTextSpriteFlag,
+    DeviceProtocolFlags.imageSpriteFlag,
+    DeviceProtocolFlags.clearImageSpriteFlag,
+    DeviceProtocolFlags.showAvatarFlag,
+    DeviceProtocolFlags.xpBurstFlag,
+  };
 
   /// Heavy/photo wait while speech TX is shallow (longer under pressure).
   static const Duration heavyDeferMax = Duration(milliseconds: 1200);
@@ -143,7 +160,9 @@ class HaloDeviceBus extends _$HaloDeviceBus {
   /// Sends [payload] with [flag] to [device].
   ///
   /// Returns true when the write went out, false when it was skipped: no
-  /// device, or display/photo traffic yielding to Halo Audio TX. Callers that
+  /// device, or display/photo traffic yielding to Halo Audio TX. While a
+  /// live text step holds Halo ([haloTextHoldProvider]), [_drawsOverLiveText]
+  /// flags are dropped and reported as sent. Callers that
   /// must not lose a frame re-send on false. Rethrows on BLE failure.
   /// Optional [trafficClass] defaults from [trafficClassForFlag].
   /// [busyRetries] overrides [BleGattBusyRetry.maxRetries] for writes that
@@ -160,6 +179,17 @@ class HaloDeviceBus extends _$HaloDeviceBus {
     }
     final cls = trafficClass ?? trafficClassForFlag(flag);
     return _queue.enqueue(() async {
+      // A live text step (Teleprompter, Live Captions) owns the glass: a
+      // layout switch, speech wave, status text, image or XP coin from the
+      // rest of the app would replace its screen. Dropped, reported as
+      // shown; the step's end resets the layout cache and restores Halo.
+      if (_drawsOverLiveText.contains(flag) && ref.read(haloTextHoldProvider)) {
+        _log.info(
+          '[BUS] held 0x${flag.toRadixString(16).padLeft(2, '0')} — '
+          'live text step owns Halo',
+        );
+        return true;
+      }
       // Soft-yield while native Halo Audio TX is pacing — display/photo/control
       // share the same Android GATT stack; yielding cuts busy-requeue stretch.
       // Heavy/photo also wait for a healthy TX window (see [_awaitGattTurnOrSkip]).

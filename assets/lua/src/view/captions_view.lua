@@ -14,6 +14,11 @@ CaptionsView.type = "CaptionsView"
 local COLORS = { [0] = 0xFFFFFF, [1] = 0x9A9A9A, [2] = 0x5A5A5A }
 local MARK = 0x3C8CFF
 local MARK_GAP = 14
+-- "CC" at size 8: two 8 px glyphs, centred above the block. Only this small
+-- area is cleared above the block: a full-width strip would reach past the
+-- block's ring fit and cut into the battery ring.
+local MARK_X = 120
+local MARK_W = 16
 
 function CaptionsView:new(x, y, w, h)
     local obj = View.new(self, x, y, w, h)
@@ -26,7 +31,7 @@ end
 
 function CaptionsView:set_screen(s)
     -- The old block may be larger than the new one.
-    self.prev = { self.x, self.y - MARK_GAP, self.w, self.h + MARK_GAP }
+    self.prev = { self.x, self.y, self.w, self.h }
     self.font = s.font
     self.x = s.x
     self.y = s.y
@@ -43,10 +48,12 @@ function CaptionsView:render()
     end
     local p = self.prev
     if p ~= nil then
-        frame.display.rect(p[1], math.max(0, p[2]), p[3], p[4], 0x000000, true)
+        frame.display.rect(p[1], p[2], p[3], p[4], 0x000000, true)
+        frame.display.rect(MARK_X, math.max(0, p[2] - MARK_GAP), MARK_W, MARK_GAP, 0x000000, true)
         self.prev = nil
     end
-    frame.display.rect(self.x, self.y - MARK_GAP, self.w, self.h + MARK_GAP, 0x000000, true)
+    frame.display.rect(self.x, self.y, self.w, self.h, 0x000000, true)
+    frame.display.rect(MARK_X, self.y - MARK_GAP, MARK_W, MARK_GAP, 0x000000, true)
     pcall(frame.display.set_font, 0, 8, 1)
     frame.display.text('CC', 120, self.y - MARK_GAP, MARK)
     pcall(frame.display.set_font, 0, self.font, 1)

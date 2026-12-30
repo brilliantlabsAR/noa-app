@@ -18,6 +18,7 @@ import 'package:noa/features/chat/overlay/transcript_list_layout.dart';
 import 'package:noa/features/chat/overlay/widgets/cinematic_text_view.dart';
 import 'package:noa/features/chat/overlay/widgets/expanded_chat_view.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
+import 'package:noa/features/chat/providers/mini_app_run_chip_provider.dart';
 import 'package:noa/features/chat/services/genesis_halo_display.dart';
 import 'package:noa/features/chat/widgets/agent_cinematic_reply_bubble.dart';
 import 'package:noa/features/chat/widgets/agent_thinking_bubble.dart';
@@ -707,25 +708,30 @@ class _GlobalChatOverlayState extends ConsumerState<GlobalChatOverlay>
     }
     _previousKeyboardHeight = keyboardHeight;
 
-    final bounds = ref.watch(pageBoundsProvider);
-    final headerHeight =
-        bounds.headerRect?.bottom ??
-        HeaderSystem.calculateTotalHeaderHeight(context);
     return ExpandedChatView(
       child: Stack(
         children: [
           Positioned.fill(child: _buildMessagesList(keyboardHeight)),
           // A mini app Noa started from this chat: say so, with a way to it.
+          // Just above the dock, in room the list leaves for it.
           Positioned(
-            top: headerHeight,
-            left: 0,
-            right: 0,
+            bottom: _dockClearance(),
+            left: 16,
+            right: 16,
             child: const MiniAppRunChip(),
           ),
         ],
       ),
     );
   }
+
+  /// Space the dock and input bar take at the bottom of the chat.
+  double _dockClearance() =>
+      MediaQuery.paddingOf(context).bottom +
+      GrowthHudLayoutConstants.chatInputBottomMargin +
+      GrowthHudLayoutConstants.chatInputBarHeight +
+      // Clears the small "type" line on the Home dock's 👋 as well.
+      28;
 
   Widget _buildMessagesList(double keyboardHeight) {
     // Ensure the message list subtree rebuilds on every streaming upsert.
@@ -942,12 +948,13 @@ class _GlobalChatOverlayState extends ConsumerState<GlobalChatOverlay>
     final userBg = bubbleTheme.userBackground;
     final userText = bubbleTheme.userText;
 
+    // The mini app run line sits above the dock: leave room so it never
+    // covers the newest message.
     final bottomPad =
-        MediaQuery.paddingOf(context).bottom +
-        GrowthHudLayoutConstants.chatInputBottomMargin +
-        GrowthHudLayoutConstants.chatInputBarHeight +
-        // Clears the small "type" line on the Home dock's 👋 as well.
-        28;
+        _dockClearance() +
+        (ref.watch(miniAppRunChipVisibleProvider)
+            ? MiniAppRunChip.slotHeight
+            : 0);
 
     return ListView.builder(
       key: _expandedTranscriptListKey,

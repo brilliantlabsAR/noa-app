@@ -523,6 +523,11 @@ local function ensure_speech_layout()
     if avatar_card_showing and ui:is("EncounterLayout") then
         return
     end
+    -- A live text step (Teleprompter, Live Captions) owns the glass: Noa
+    -- speaking through the speaker must not swap its screen for this one.
+    if ui:is("TeleprompterLayout") or ui:is("CaptionsLayout") then
+        return
+    end
     wake_panel_for_content()
     if IS_HALO and display_in_power_save then
         display_wake(DISPLAY_OWNER_NONE)

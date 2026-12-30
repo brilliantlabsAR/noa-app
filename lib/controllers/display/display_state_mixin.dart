@@ -32,6 +32,16 @@ mixin _DisplayStateMixin on _$DisplayController {
   // Last status line rendered so we can reassert if needed
   String? _lastStatusText;
 
+  /// Last "App running" line, shown again when Halo wakes from standby
+  /// mid-run (its wake starts from an empty screen).
+  String? _programStatusLine;
+
+  /// Layout writes so far, and the last HUD text sent with the count at that
+  /// time: the same text with no layout write since is still on the glass.
+  int _layoutWrites = 0;
+  String? _lastHudText;
+  int _lastHudLayoutWrites = -1;
+
   String? _lastStatusEmoji;
 
   DateTime? _statusLockUntil;

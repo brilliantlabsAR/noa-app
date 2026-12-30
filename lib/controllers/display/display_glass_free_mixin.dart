@@ -84,6 +84,8 @@ mixin _DisplayGlassFreeMixin on _$DisplayController, _DisplayStateMixin {
         );
         return false;
       }
+      _lastHudText = req.text;
+      _lastHudLayoutWrites = _layoutWrites;
       _log.info(
         '[Display] HUD chrome kind=${req.kind.name} '
         'dot=${req.capturingDot} text="${req.text}"',

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:noa/controllers/device_controller.dart';
 import 'package:noa/services/halo_audio_tx_bridge.dart';
 import 'package:noa/services/halo_device_bus.dart';
+import 'package:noa/services/halo_text_hold.dart';
 
 /// Records every `sendMessage`; throws Android GATT busy for the first
 /// [busyFailures] writes of [busyFlag].
@@ -72,6 +73,38 @@ void main() {
       expect(await bus.send(null, 0x71, small), isFalse);
     },
   );
+
+  test('a live text step holds screen writes but keeps its own', () async {
+    final device = _FakeDevice();
+    container.read(haloTextHoldProvider.notifier).setActive(true);
+
+    // Drawn over the step: dropped, reported as shown.
+    expect(
+      await bus.send(device, DeviceProtocolFlags.setLayoutFlag, small),
+      isTrue,
+    );
+    expect(
+      await bus.send(device, DeviceProtocolFlags.speechWaveFlag, small),
+      isTrue,
+    );
+    expect(
+      await bus.send(device, DeviceProtocolFlags.xpBurstFlag, small),
+      isTrue,
+    );
+    // The step's own screen and non-display traffic still go out.
+    await bus.send(device, DeviceProtocolFlags.teleprompterScriptFlag, small);
+    await bus.send(device, DeviceProtocolFlags.captionsScreenFlag, small);
+    await bus.send(device, DeviceProtocolFlags.startListeningFlag, small);
+    expect(device.writes.map((w) => w.$1), [
+      DeviceProtocolFlags.teleprompterScriptFlag,
+      DeviceProtocolFlags.captionsScreenFlag,
+      DeviceProtocolFlags.startListeningFlag,
+    ]);
+
+    container.read(haloTextHoldProvider.notifier).setActive(false);
+    await bus.send(device, DeviceProtocolFlags.setLayoutFlag, small);
+    expect(device.writes.last.$1, DeviceProtocolFlags.setLayoutFlag);
+  });
 
   test(
     'busy retry of a multi-chunk message clears the glasses first',

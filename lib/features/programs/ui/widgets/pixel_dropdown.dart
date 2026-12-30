@@ -77,6 +77,10 @@ class _RetroDropdownState<T> extends State<RetroDropdown<T>>
     // AnimationController methods after dispose.
     _overlayEntry?.remove();
     _overlayEntry = null;
+    // The full-screen tap-to-close layer too, or it outlives the dropdown
+    // and swallows every touch on the screen.
+    _barrierEntry?.remove();
+    _barrierEntry = null;
     _expandController.dispose();
     _arrowController.dispose();
     super.dispose();
@@ -236,13 +240,11 @@ class _RetroDropdownState<T> extends State<RetroDropdown<T>>
 
   @override
   Widget build(BuildContext context) {
-    final selectedItem = widget.items.firstWhere(
-      (item) => item.value == widget.value,
-      orElse: () => RetroDropdownItem<T>(
-        value: null as T,
-        label: widget.hintText ?? 'Select...',
-      ),
-    );
+    // Nothing picked (or a value no item has) shows the hint. Never build a
+    // placeholder item: `null as T` throws for a non-nullable T.
+    final selectedItem = widget.items
+        .where((item) => item.value == widget.value)
+        .firstOrNull;
 
     Widget dropdown = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,13 +277,13 @@ class _RetroDropdownState<T> extends State<RetroDropdown<T>>
               ),
               child: Row(
                 children: [
-                  if (selectedItem.icon != null) ...[
-                    selectedItem.icon!,
+                  if (selectedItem?.icon != null) ...[
+                    selectedItem!.icon!,
                     const SizedBox(width: 8),
                   ],
                   Expanded(
                     child: Text(
-                      selectedItem.label,
+                      selectedItem?.label ?? widget.hintText ?? 'Select...',
                       style: SharedWidgetTheme.dropdownItem(
                         context,
                         opacity: widget.value == null ? 0.5 : 1.0,

@@ -46,6 +46,7 @@ import 'package:noa/providers/quota_provider.dart';
 import 'package:noa/services/aec_bridge_service.dart';
 import 'package:noa/services/agent_rpc_client.dart';
 import 'package:noa/services/app_overlay_manager.dart';
+import 'package:noa/services/halo_text_hold.dart';
 import 'package:noa/services/conversation_coordinator.dart';
 import 'package:noa/services/device_mode_switch_state.dart';
 import 'package:noa/services/game/npc_challenge_activity_reporter.dart';
