@@ -367,6 +367,9 @@ end
 if avatar_card_showing and ui:is("EncounterLayout") then
 return
 end
+if ui:is("TeleprompterLayout") or ui:is("CaptionsLayout") then
+return
+end
 wake_panel_for_content()
 if IS_HALO and display_in_power_save then
 display_wake(DISPLAY_OWNER_NONE)
