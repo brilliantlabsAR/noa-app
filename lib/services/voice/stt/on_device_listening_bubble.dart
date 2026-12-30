@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
+import 'package:noa/services/voice/conversation_captions.dart';
 import 'package:noa/services/voice/voice_session_mode.dart';
 
 /// The one path on-device STT uses to drive the user's live transcript in the
@@ -10,11 +11,7 @@ import 'package:noa/services/voice/voice_session_mode.dart';
 /// Full on-device only — hybrid's cloud transcript has its own assembler.
 /// Memory capture: one live row per clip ([updateCapture] / [endCapture]).
 class OnDeviceListeningBubble {
-  OnDeviceListeningBubble({
-    required Ref ref,
-    required VoiceSessionMode Function() mode,
-  }) : _ref = ref,
-       _mode = mode;
+  OnDeviceListeningBubble({required this._ref, required this._mode});
 
   static final _log = Logger('STT');
 
@@ -42,6 +39,7 @@ class OnDeviceListeningBubble {
     if (!_conversingOnDevice) {
       return 'skipped';
     }
+    _ref.read(conversationCaptionsProvider).onUserWords(text);
     try {
       return _ref
           .read(chatOverlayNotifierProvider.notifier)

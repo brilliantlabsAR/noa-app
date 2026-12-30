@@ -123,6 +123,8 @@ class UserPrefs {
       StorageKeys.haloFirmwareCheckBypass;
   static const String _haloTtsDisplayOffKey = StorageKeys.haloTtsDisplayOff;
   static const String _haloHudFontSizeKey = StorageKeys.haloHudFontSize;
+  static const String _haloConversationCaptionsKey =
+      StorageKeys.haloConversationCaptions;
   static const String _haloTtsGain12Key = StorageKeys.haloTtsGain12;
   static const String _haloTtsMakeupGainDbKey = StorageKeys.haloTtsMakeupGainDb;
   static const String _haloTtsCaptureLastReplyKey =
@@ -720,6 +722,13 @@ class UserPrefs {
   Future<void> saveHaloHudFontSize(int size) async =>
       await prefs.setInt(_haloHudFontSizeKey, HaloHudFont.clamp(size));
 
+  /// Show my words on Halo while I talk to Noa (on by default).
+  bool get haloConversationCaptions =>
+      prefs.getBool(_haloConversationCaptionsKey) ?? true;
+
+  Future<void> saveHaloConversationCaptions(bool value) async =>
+      await prefs.setBool(_haloConversationCaptionsKey, value);
+
   /// Dev Tools: OLED power_save during TTS; also dials speaker budget to 90.
   bool get haloTtsDisplayOff => prefs.getBool(_haloTtsDisplayOffKey) ?? false;
 
@@ -860,6 +869,7 @@ class UserPrefs {
     await prefs.delete(_haloFirmwareCheckBypassKey);
     await prefs.delete(_haloTtsDisplayOffKey);
     await prefs.delete(_haloHudFontSizeKey);
+    await prefs.delete(_haloConversationCaptionsKey);
     await prefs.delete(_haloTtsGain12Key);
     await prefs.delete(_haloTtsMakeupGainDbKey);
     await prefs.delete(_haloTtsCaptureLastReplyKey);

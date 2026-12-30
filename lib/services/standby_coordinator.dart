@@ -21,6 +21,7 @@ import 'package:noa/services/halo_audio_tx_bridge.dart';
 import 'package:noa/services/halo_device_bus.dart';
 import 'package:noa/services/stt_audio_service.dart';
 import 'package:noa/services/vision_language_service.dart';
+import 'package:noa/services/halo_text_hold.dart';
 import 'package:noa/services/voice/note_taking_active_provider.dart';
 import 'package:noa/services/voice_activity_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -518,6 +519,11 @@ class StandbyCoordinator extends _$StandbyCoordinator {
       return true;
     }
     if (HaloAudioTxBridge.isTransmitting) {
+      return true;
+    }
+    // Teleprompter owns the glass; a restore would swap its layout for
+    // the speech layout.
+    if (ref.read(haloTextHoldProvider)) {
       return true;
     }
     return false;
@@ -1333,6 +1339,10 @@ class StandbyCoordinator extends _$StandbyCoordinator {
 
     if (ref.read(simpleExecutionStateNotifierProvider).isRunning) {
       return 'program running';
+    }
+
+    if (ref.read(haloTextHoldProvider)) {
+      return 'Teleprompter active';
     }
 
     final encounterStatus = ref.read(encounterControllerProvider).status;

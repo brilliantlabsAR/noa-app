@@ -18,6 +18,10 @@ const Map<String, String> modules = {
   'main.lua': 'main.lua',
   'view/xp_coin.lua': 'view/xp_coin.min.lua',
   'view/plain_text_view.lua': 'view/plain_text_view.min.lua',
+  'view/teleprompter_view.lua': 'view/teleprompter_view.min.lua',
+  'layout/teleprompter_layout.lua': 'layout/teleprompter_layout.min.lua',
+  'view/captions_view.lua': 'view/captions_view.min.lua',
+  'layout/captions_layout.lua': 'layout/captions_layout.min.lua',
 };
 
 String strip(String source) {

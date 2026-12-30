@@ -62,6 +62,7 @@ import 'package:noa/features/avatar/providers/my_player_npcs_provider.dart';
 import 'package:noa/features/advice/providers/advice_summary_provider.dart';
 import 'package:noa/features/connections/providers/story_connection_provider.dart';
 import 'package:noa/features/daily_chapter/providers/world_chapter_provider.dart';
+import 'package:noa/features/programs/providers/translation_languages_provider.dart';
 import 'package:noa/providers/quota_provider.dart';
 import 'package:noa/services/realtime/realtime_connection_service.dart';
 import 'package:noa/widgets/connectivity_toast_wrapper.dart';
@@ -312,6 +313,8 @@ class _MainAppState extends ConsumerState<MainApp> with WidgetsBindingObserver {
       ref.read(adviceApprovalProvider);
       // Low Power Mode / Battery Saver hint for on-device voice.
       ref.read(lowPowerVoiceHintProvider);
+      // Android: Live Translator languages download when a step needs them.
+      ref.read(liveTranslatorPrefetchProvider);
     });
   }
 

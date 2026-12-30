@@ -513,6 +513,20 @@ mixin DeviceControllerProtocolOps on DeviceControllerAudioOps {
   Future<void> _handleClicks(ClickType type) async {
     try {
       _log.info("Click detected: ${type.name}");
+      // A running Teleprompter step owns the button: next line or pause on a
+      // press, finish on a long press.
+      if (ref.read(haloTextHoldProvider)) {
+        if (type == ClickType.single || type == ClickType.long) {
+          ref
+              .read(haloTextControlProvider)
+              .add(
+                type == ClickType.long
+                    ? HaloTextControl.longPress
+                    : HaloTextControl.press,
+              );
+          return;
+        }
+      }
       if (type == ClickType.single) {
         await _toggleAssistantAudio();
       } else if (type == ClickType.long) {

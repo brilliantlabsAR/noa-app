@@ -31,6 +31,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var phoneCallMonitor: PhoneCallMonitor? = null
     private var powerSaveMonitor: PowerSaveMonitor? = null
     private var storageSpaceBridge: StorageSpaceBridge? = null
+    private var onDeviceTranslationBridge: OnDeviceTranslationBridge? = null
     private var headingMonitor: HeadingMonitor? = null
     
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -109,6 +110,11 @@ class MainActivity : FlutterFragmentActivity() {
             it.register(flutterEngine.dartExecutor.binaryMessenger)
         }
 
+        onDeviceTranslationBridge?.unregister()
+        onDeviceTranslationBridge = OnDeviceTranslationBridge().also {
+            it.register(flutterEngine.dartExecutor.binaryMessenger)
+        }
+
         headingMonitor?.unregister()
         headingMonitor = HeadingMonitor(this).also {
             it.register(flutterEngine.dartExecutor.binaryMessenger)
@@ -168,6 +174,8 @@ class MainActivity : FlutterFragmentActivity() {
         powerSaveMonitor = null
         storageSpaceBridge?.unregister()
         storageSpaceBridge = null
+        onDeviceTranslationBridge?.unregister()
+        onDeviceTranslationBridge = null
         headingMonitor?.unregister()
         headingMonitor = null
         

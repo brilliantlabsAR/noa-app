@@ -33,6 +33,7 @@
 		A1B2C3D41EEDAEC100000021 /* PhoneVoiceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41EEDAEC100000022 /* PhoneVoiceEngine.swift */; };
 		A1B2C3D41EEDB05E00000001 /* PowerSaveMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41EEDB05E00000002 /* PowerSaveMonitor.swift */; };
 		A1B2C3D41EEDB05F00000001 /* StorageSpaceBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41EEDB05F00000002 /* StorageSpaceBridge.swift */; };
+		A1B2C3D41EEDB05F00000011 /* OnDeviceTranslationBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41EEDB05F00000012 /* OnDeviceTranslationBridge.swift */; };
 		A1B2C3D41EEDB06000000001 /* HeadingMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41EEDB06000000002 /* HeadingMonitor.swift */; };
 		A1B2C3D41EEDB06100000101 /* AppDelegate+AudioSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41EEDB06100000102 /* AppDelegate+AudioSession.swift */; };
 		A1B2C3D41EEDB06100000201 /* AppDelegate+Bridges.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41EEDB06100000202 /* AppDelegate+Bridges.swift */; };
@@ -149,6 +150,7 @@
 		A1B2C3D41EEDAEC100000022 /* PhoneVoiceEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhoneVoiceEngine.swift; sourceTree = "<group>"; };
 		A1B2C3D41EEDB05E00000002 /* PowerSaveMonitor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PowerSaveMonitor.swift; sourceTree = "<group>"; };
 		A1B2C3D41EEDB05F00000002 /* StorageSpaceBridge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StorageSpaceBridge.swift; sourceTree = "<group>"; };
+		A1B2C3D41EEDB05F00000012 /* OnDeviceTranslationBridge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OnDeviceTranslationBridge.swift; sourceTree = "<group>"; };
 		A1B2C3D41EEDB06000000002 /* HeadingMonitor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HeadingMonitor.swift; sourceTree = "<group>"; };
 		A1B2C3D41EEDB06100000102 /* AppDelegate+AudioSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "AppDelegate+AudioSession.swift"; sourceTree = "<group>"; };
 		A1B2C3D41EEDB06100000202 /* AppDelegate+Bridges.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "AppDelegate+Bridges.swift"; sourceTree = "<group>"; };
@@ -380,6 +382,7 @@
 				A1B2C3D41EEDAEC100000002 /* AecBridge.swift */,
 				A1B2C3D41EEDB05E00000002 /* PowerSaveMonitor.swift */,
 				A1B2C3D41EEDB05F00000002 /* StorageSpaceBridge.swift */,
+				A1B2C3D41EEDB05F00000012 /* OnDeviceTranslationBridge.swift */,
 				A1B2C3D41EEDB06000000002 /* HeadingMonitor.swift */,
 				A1B2C3D41EEDAEC100000012 /* HaloAudioTxPacer.swift */,
 				A1B2C3D41EEDAEC100000022 /* PhoneVoiceEngine.swift */,
@@ -690,6 +693,7 @@
 				A1B2C3D41EEDAEC100000001 /* AecBridge.swift in Sources */,
 				A1B2C3D41EEDB05E00000001 /* PowerSaveMonitor.swift in Sources */,
 				A1B2C3D41EEDB05F00000001 /* StorageSpaceBridge.swift in Sources */,
+				A1B2C3D41EEDB05F00000011 /* OnDeviceTranslationBridge.swift in Sources */,
 				A1B2C3D41EEDB06000000001 /* HeadingMonitor.swift in Sources */,
 				A1B2C3D41EEDB06100000101 /* AppDelegate+AudioSession.swift in Sources */,
 				A1B2C3D41EEDB06100000201 /* AppDelegate+Bridges.swift in Sources */,

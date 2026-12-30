@@ -133,6 +133,12 @@ class WhisperStreamSession {
   /// Samples queued but not yet handed to the SDK.
   int get pendingSamples => _pending.length;
 
+  /// Closed segments only (no live partial), without the name fix.
+  String get committedText => _committed;
+
+  /// The open tail being re-transcribed.
+  String get partialText => _partial;
+
   /// Best current text: committed segments plus the live partial.
   String get text => AssistantNameFix.apply(_join(_committed, _partial));
 

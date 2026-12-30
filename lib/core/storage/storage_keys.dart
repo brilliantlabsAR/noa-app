@@ -59,6 +59,8 @@ abstract final class StorageKeys {
 
   /// Halo OPTIONS: on-glass HUD text size (8–16). Default 8.
   static const String haloHudFontSize = 'halo_hud_font_size_v1';
+  static const String haloConversationCaptions =
+      'halo_conversation_captions_v1';
 
   /// Dev Tools: speaker.start gain=12 A/B (default false → gain=6).
   static const haloTtsGain12 = 'halo_tts_gain12_v1';

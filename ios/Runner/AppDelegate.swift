@@ -26,6 +26,7 @@ import flutter_foreground_task
   var aecBridge: AecBridge?
   var powerSaveMonitor: PowerSaveMonitor?
   var storageSpaceBridge: StorageSpaceBridge?
+  var onDeviceTranslationBridge: OnDeviceTranslationBridge?
   var headingMonitor: HeadingMonitor?
   var haloAudioTxPacer: HaloAudioTxPacer?
   /// Cumulative TTS samples scheduled on AVAudioPlayerNode (phone speaker AEC head).
@@ -199,6 +200,7 @@ import flutter_foreground_task
     setupAecBridge(messenger: messenger)
     setupPowerSaveMonitor(messenger: messenger)
     setupStorageSpaceBridge(messenger: messenger)
+    setupOnDeviceTranslationBridge(messenger: messenger)
     setupHeadingMonitor(messenger: messenger)
     setupPhoneVoiceEngine(messenger: messenger)
     setupHaloAudioTxPacer(messenger: messenger)

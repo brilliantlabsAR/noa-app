@@ -1339,6 +1339,9 @@ final class _LiveKitTranscriptionCallbacks
     bool isFinal = false,
     bool newBubble = false,
   }) {
+    // Hybrid: the cloud transcript; full on-device feeds this from the
+    // Whisper bubble instead.
+    _host.ref.read(conversationCaptionsProvider).onUserWords(cumulativeText);
     _host._onUserTranscriptionStreamUpdate(
       cumulativeText: cumulativeText,
       isFinal: isFinal,

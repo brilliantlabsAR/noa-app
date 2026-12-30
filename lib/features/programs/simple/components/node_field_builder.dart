@@ -157,6 +157,12 @@ class NodeFieldBuilder extends ConsumerWidget {
     NodeFieldKeys.webhookUrl,
     NodeFieldKeys.webhookId,
     NodeFieldKeys.apiKeyId,
+    // Teleprompter: its own section (size slider, live Halo preview).
+    NodeFieldKeys.follow,
+    NodeFieldKeys.wpm,
+    NodeFieldKeys.fontSize,
+    NodeFieldKeys.rows,
+    NodeFieldKeys.endAction,
   };
 
   // ── Dynamic sub-key discovery ────────────────────────────────────────────

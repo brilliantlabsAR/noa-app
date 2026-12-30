@@ -108,7 +108,9 @@ Most commands go as flag `0x22` (`singleDataFlag`) with a one-byte `TxCode` payl
 | 0x54 / 0x55 | `avatarCacheFlag` / `showAvatarFlag` | own flag | Cache avatar strips (`AVC:ok`) / show it (`AVC:shown` or `AVC:none`) |
 | 0x56 | `xpBurstFlag` | own flag | UTF-8 text for the "+XP" coin animation |
 | 0x57 | `imuReadFlag` | own flag | `TxCode` 0 = direction, 1 = raw. Lua prints `IMU:{json}` |
-| 0x60 | `setLayoutFlag` | own flag | `TxCode` layout: 1 Text, 2 Speech, 3 Encounter, 4 Image, 6 Photo (`HaloLayout`) |
+| 0x58 / 0x59 | `teleprompterScriptFlag` / `teleprompterCursorFlag` | own flag | Teleprompter step: `[font 8\|16\|24\|32][rows][ascii words]` → layout 7, prints `TELEPROMPTER:<count>` (no words = back to Text) / `[word hi][word lo]` 1-based current word |
+| 0x5A | `captionsScreenFlag` | own flag | Live Captions / Translator: `[font][x][y][w][h][line h][n]` then n x `[kind 0 done\|1 in progress\|2 original][len][ascii]` → layout 8 (`CaptionsLayout`); font 0 = back to Text |
+| 0x60 | `setLayoutFlag` | own flag | `TxCode` layout: 1 Text, 2 Speech, 3 Encounter, 4 Image, 6 Photo (`HaloLayout`); 7 Teleprompter (`TeleprompterLayout`) is entered by 0x58 only, 8 Captions (`CaptionsLayout`) by 0x5A only |
 | 0x63 + n, 0xE5 + n | `panXBaseFlag`, `panYBaseFlag` | `0x22` code | Display pan, n = 0..20 |
 | 0xFA | `getPanFlag` | `0x22` code | Lua prints `get_pan:x,y` |
 | 0x70 | `speechWaveFlag` | own flag | Speech wave animation |

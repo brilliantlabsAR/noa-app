@@ -33,6 +33,18 @@ enum VoiceLanguage {
   /// Languages offered in Settings.
   static List<VoiceLanguage> get available => values;
 
+  /// A language code from a MiniApp config ("ES", "pt-br") as one of these
+  /// languages, or null when speech-to-text does not offer it.
+  static VoiceLanguage? fromCode(String? code) {
+    final base = (code ?? '').trim().toLowerCase().split(RegExp('[-_]')).first;
+    for (final lang in values) {
+      if (lang.whisperCode == base) {
+        return lang;
+      }
+    }
+    return null;
+  }
+
   static VoiceLanguage? fromTtsToken(String? token) {
     if (token == null || token.isEmpty) {
       return null;

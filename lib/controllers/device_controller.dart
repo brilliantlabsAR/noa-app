@@ -45,6 +45,7 @@ import 'package:noa/services/halo_device_bus.dart';
 import 'package:noa/services/halo_connection_reporter.dart';
 import 'package:noa/services/halo_firmware_updater.dart';
 import 'package:noa/services/script_manager.dart';
+import 'package:noa/services/halo_text_hold.dart';
 import 'package:noa/services/standby_coordinator.dart';
 import 'package:noa/services/standby_wake_recorder.dart';
 import 'package:noa/services/tts_audio_service.dart';
@@ -170,6 +171,20 @@ class DeviceProtocolFlags {
   /// reading as `IMU:{json}` (`IMU:error ...` when the sensor fails). A REPL
   /// string is never read while `main.lua` holds Halo's Lua VM.
   static const int imuReadFlag = 0x57;
+
+  /// `[font u8 8|16|24|32][rows u8][ascii words...]` → Lua TeleprompterLayout
+  /// (code 7) with the script laid out; no words leaves it for TextLayout.
+  /// Lua prints `TPS:<word count>`.
+  static const int teleprompterScriptFlag = 0x58;
+
+  /// `[word hi][word lo]` → 1-based current Teleprompter word (0 = none).
+  /// Lua repaints only the words whose colour changed.
+  static const int teleprompterCursorFlag = 0x59;
+
+  /// Live Captions / Live Translator screen → Lua CaptionsLayout (code 8):
+  /// `[font][x][y][w][h][line h][n]` then n x `[kind][len][ascii]`; font 0
+  /// leaves it for TextLayout.
+  static const int captionsScreenFlag = 0x5A;
 }
 
 // Device update state

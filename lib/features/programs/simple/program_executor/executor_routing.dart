@@ -85,6 +85,11 @@ extension on SimpleProgramExecutor {
       case NodeTypeIds.pickFile:
         return true;
 
+      case NodeTypeIds.teleprompter:
+      case NodeTypeIds.liveCaptions:
+      case NodeTypeIds.liveTranslator:
+        return true;
+
       case NodeTypeIds.tts:
         return true;
 
@@ -169,6 +174,13 @@ extension on SimpleProgramExecutor {
 
       case NodeTypeIds.pickFile:
         return await ref.read(simpleFilePickerProvider).executePickFile(node);
+
+      case NodeTypeIds.teleprompter:
+        return _executeTeleprompter(node, context, cancelToken);
+
+      case NodeTypeIds.liveCaptions:
+      case NodeTypeIds.liveTranslator:
+        return _executeLiveCaptions(node, cancelToken);
 
       case NodeTypeIds.playMedia:
         return _executePlayMedia(node, context);

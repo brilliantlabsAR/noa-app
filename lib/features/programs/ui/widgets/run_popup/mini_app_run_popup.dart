@@ -8,6 +8,8 @@ import 'package:noa/features/programs/simple/simple_execution_results_provider.d
 import 'package:noa/features/programs/simple/simple_execution_state_provider.dart';
 import 'package:noa/features/programs/simple/simple_graph_provider.dart';
 import 'package:noa/features/programs/theme/program_theme.dart';
+import 'package:noa/features/programs/ui/widgets/teleprompter/teleprompter_live_card.dart';
+import 'package:noa/features/programs/ui/widgets/captions/live_captions_live_card.dart';
 import 'package:noa/features/programs/ui/widgets/run_popup/run_popup_chrome.dart';
 import 'package:noa/features/programs/ui/widgets/run_popup/run_popup_output.dart';
 import 'package:noa/features/programs/ui/widgets/run_popup/run_popup_steps.dart';
@@ -106,6 +108,10 @@ class MiniAppRunPopup extends ConsumerWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             RunPopupSteps(steps: view.steps, results: results),
+                            if (view.phase == RunPopupPhase.running)
+                              const TeleprompterLiveCard(),
+                            if (view.phase == RunPopupPhase.running)
+                              const LiveCaptionsLiveCard(),
                             if (view.message != null) ...[
                               const SizedBox(height: 10),
                               RunPopupMessage(

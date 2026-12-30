@@ -292,7 +292,8 @@ class HaloDeviceBus extends _$HaloDeviceBus {
     if (flag == DeviceProtocolFlags.imageSpriteFlag ||
         flag == DeviceProtocolFlags.clearImageSpriteFlag ||
         flag == DeviceProtocolFlags.textSpriteFlag ||
-        flag == DeviceProtocolFlags.avatarCacheFlag) {
+        flag == DeviceProtocolFlags.avatarCacheFlag ||
+        flag == DeviceProtocolFlags.teleprompterScriptFlag) {
       return BleTrafficClass.displayHeavy;
     }
     if (flag == DeviceProtocolFlags.speechWaveFlag ||
@@ -303,6 +304,8 @@ class HaloDeviceBus extends _$HaloDeviceBus {
         flag == DeviceProtocolFlags.hudFontFlag ||
         flag == DeviceProtocolFlags.showAvatarFlag ||
         flag == DeviceProtocolFlags.xpBurstFlag ||
+        flag == DeviceProtocolFlags.teleprompterCursorFlag ||
+        flag == DeviceProtocolFlags.captionsScreenFlag ||
         flag == DeviceProtocolFlags.panXBaseFlag ||
         flag == DeviceProtocolFlags.panYBaseFlag) {
       return BleTrafficClass.displayLight;

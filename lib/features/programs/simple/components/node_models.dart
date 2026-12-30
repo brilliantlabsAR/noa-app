@@ -331,6 +331,119 @@ class NodeDisplayRegistry {
       hardwareReq: NodeHardwareReq.deviceRequired,
       bestPlacedAfter: 'First step — capture a photo from Halo.',
     ),
+    NodeTypeIds.teleprompter: NodeDisplayInfo(
+      idName: NodeTypeIds.teleprompter,
+      displayName: 'Teleprompter',
+      description:
+          'Your speech, script, song lyrics or steps on Halo. Each word '
+          'lights up as you read or sing it, or the text scrolls at your '
+          'pace, or moves a line per Halo button press. Press the button for '
+          'the next line, hold it to finish. Ends at the last word, or by '
+          'itself after a minute with no reading. Listens by itself: no '
+          'Record Audio or Transcribe step needed.',
+      icon: Icons.subject_rounded,
+      accentColor: Color(0xFFFF9800),
+      category: NodeCategory.device,
+      tags: [
+        'teleprompter',
+        'script',
+        'speech',
+        'lyrics',
+        'karaoke',
+        'sing',
+        'read',
+        'reading',
+        'practice',
+        'recipe',
+        'steps',
+        'follow',
+        'scroll',
+      ],
+      outputKeys: [
+        NodeOutputKeys.transcript,
+        NodeOutputKeys.wordsRead,
+        NodeOutputKeys.totalWords,
+        NodeOutputKeys.completed,
+        NodeOutputKeys.durationMs,
+        NodeOutputKeys.wpm,
+      ],
+      primaryOutputKey: NodeOutputKeys.transcript,
+      hardwareReq: NodeHardwareReq.haloOrPhone,
+      bestPlacedAfter:
+          'Ask Noa (writes the text) or Pick File (your script or lyrics).',
+    ),
+    NodeTypeIds.liveCaptions: NodeDisplayInfo(
+      idName: NodeTypeIds.liveCaptions,
+      displayName: 'Live Captions',
+      description:
+          'What people around you say, as text on Halo while they talk: the '
+          'newest lines stay on screen and scroll up. Speech is turned into '
+          'text on your phone, so nothing is sent anywhere. Hold the Halo '
+          'button to finish; it also ends by itself after a quiet spell. '
+          'Halo shows Latin letters only; other scripts show on the phone.',
+      icon: Icons.closed_caption_outlined,
+      accentColor: Color(0xFFFF9800),
+      category: NodeCategory.device,
+      tags: [
+        'captions',
+        'subtitles',
+        'transcribe',
+        'live',
+        'hearing',
+        'deaf',
+        'listen',
+        'conversation',
+        'meeting',
+        'lecture',
+      ],
+      outputKeys: [
+        NodeOutputKeys.transcript,
+        NodeOutputKeys.wordCount,
+        NodeOutputKeys.durationMs,
+        NodeOutputKeys.language,
+      ],
+      primaryOutputKey: NodeOutputKeys.transcript,
+      hardwareReq: NodeHardwareReq.haloOrPhone,
+      bestPlacedAfter:
+          'First step. Follow it with Ask Noa to summarise what was said.',
+    ),
+    NodeTypeIds.liveTranslator: NodeDisplayInfo(
+      idName: NodeTypeIds.liveTranslator,
+      displayName: 'Live Translator',
+      description:
+          'What people around you say, translated on Halo sentence by '
+          'sentence, with the original underneath if you like. Speech is '
+          'turned into text on your phone; each finished sentence is '
+          'translated by Noa in the cloud (uses your daily limit). Hold the '
+          'Halo button to finish; it also ends by itself after a quiet '
+          'spell. Halo shows Latin letters only; other scripts show on the '
+          'phone.',
+      icon: Icons.translate_rounded,
+      accentColor: Color(0xFFFF9800),
+      category: NodeCategory.device,
+      tags: [
+        'translate',
+        'translator',
+        'interpreter',
+        'language',
+        'captions',
+        'subtitles',
+        'travel',
+        'live',
+        'conversation',
+      ],
+      outputKeys: [
+        NodeOutputKeys.transcript,
+        NodeOutputKeys.translation,
+        NodeOutputKeys.sentenceCount,
+        NodeOutputKeys.durationMs,
+        NodeOutputKeys.sourceLanguage,
+      ],
+      primaryOutputKey: NodeOutputKeys.translation,
+      hardwareReq: NodeHardwareReq.haloOrPhone,
+      bestPlacedAfter:
+          'First step. Follow it with Ask Noa to summarise the conversation.',
+    ),
     'imu': NodeDisplayInfo(
       idName: 'imu',
       displayName: 'Motion Sensor',

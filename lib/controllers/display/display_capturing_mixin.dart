@@ -21,6 +21,12 @@ mixin _DisplayCapturingMixin on _$DisplayController, _DisplayStateMixin {
       );
       return showNoteTakingCapturing();
     }
+    if (ref.read(haloTextHoldProvider)) {
+      _log.info(
+        '[Display] enterCapturingState skipped — Teleprompter owns Halo',
+      );
+      return;
+    }
     return _enqueueDisplay('enterCapturingState', () async {
       if (_audioTxOwnsGatt()) {
         _log.info('[Display] enterCapturingState skipped — Audio TX owns GATT');
@@ -337,6 +343,12 @@ mixin _DisplayCapturingMixin on _$DisplayController, _DisplayStateMixin {
     if (ref.read(isNoteTakingActiveProvider)) {
       _log.fine(
         'restoreCapturingHintNonBlocking($reason): note-taking owns HUD — skip',
+      );
+      return;
+    }
+    if (ref.read(haloTextHoldProvider)) {
+      _log.fine(
+        'restoreCapturingHintNonBlocking($reason): Teleprompter owns Halo — skip',
       );
       return;
     }
