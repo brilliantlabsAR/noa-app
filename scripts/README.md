@@ -35,6 +35,7 @@ clean_rebuild.sh             ← nuke + regenerate (not first-time setup)
 
 _qlip_env.sh                   ← shared helpers (do not run directly)
 
+check.sh                     ← "is it done?": analyze + tests (--quick = analyze only)
 scan_build_credentials.py    ← before every upload: no token or key in the build
 
 map/build_country_grid.py    ← rebuilds assets/map/noa_countries.bin
