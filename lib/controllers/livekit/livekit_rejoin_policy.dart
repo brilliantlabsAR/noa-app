@@ -176,13 +176,13 @@ class LiveKitRejoinPolicy {
   }
 }
 
-/// Whether a Phone-mode join that claimed the join phase is still running,
+/// Whether a join that claimed the join phase is still running,
 /// so orphan recovery must leave it alone: it belongs to the current session
 /// ([claimGen] == [currentGen]) and claimed less than [maxAge] ago. While it
 /// fetches its token and prepares the room, the room is not connecting yet,
 /// which otherwise looks like an abandoned join. Older than [maxAge] it is
 /// treated as stuck.
-bool isLivePhoneJoinClaim({
+bool isLiveJoinClaim({
   required bool joining,
   required int? claimGen,
   required int currentGen,

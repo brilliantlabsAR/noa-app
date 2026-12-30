@@ -71,21 +71,40 @@ mixin _LiveKitRoomManager on _$LiveKitController {
 
   /// The session generation of the Phone-mode join in progress, and when it
   /// claimed the join. Orphan recovery leaves a live claim alone
-  /// ([isLivePhoneJoinClaim]).
+  /// ([isLiveJoinClaim]).
   int? _joinClaimGen;
   DateTime? _joinClaimedAt;
 
   /// A Phone-mode join of the current session is still running
-  /// ([isLivePhoneJoinClaim]) and the app is still in Phone mode.
+  /// ([isLiveJoinClaim]) and the app is still in Phone mode.
   bool get _phoneJoinLive =>
       // Switched to Halo meanwhile: the Phone join is not protected, so
       // Halo's initialize can take over.
       ref.read(glasslessModeNotifierProvider) &&
-      isLivePhoneJoinClaim(
+      isLiveJoinClaim(
         joining: _joinPhase == _JoinPhase.joining,
         claimGen: _joinClaimGen,
         currentGen: _sessionGeneration,
         claimedAt: _joinClaimedAt,
+        now: DateTime.now(),
+      );
+
+  /// Session of the Halo join now running in [_enterJoiningState].
+  int? _haloJoinClaimGen;
+  DateTime? _haloJoinClaimedAt;
+
+  /// A Halo join of the current session is still running. While it fetches
+  /// its token the room is not connecting yet, which looks abandoned.
+  bool get _haloJoinLive =>
+      !ref.read(glasslessModeNotifierProvider) &&
+      isLiveJoinClaim(
+        joining:
+            _joinPhase == _JoinPhase.joining ||
+            state.roomStatus == RoomConnectionStatus.connecting ||
+            state.roomStatus == RoomConnectionStatus.preparing,
+        claimGen: _haloJoinClaimGen,
+        currentGen: _sessionGeneration,
+        claimedAt: _haloJoinClaimedAt,
         now: DateTime.now(),
       );
 
@@ -605,6 +624,23 @@ mixin _LiveKitRoomManager on _$LiveKitController {
     // Reset session so we start with a clean room
     await _fullSessionReset(unloadModels: !preserveVasModels);
 
+    final claimGen = _sessionGeneration;
+    _haloJoinClaimGen = claimGen;
+    _haloJoinClaimedAt = DateTime.now();
+    try {
+      await _joinWithDevice(device, preserveVasModels: preserveVasModels);
+    } finally {
+      if (_haloJoinClaimGen == claimGen) {
+        _haloJoinClaimGen = null;
+        _haloJoinClaimedAt = null;
+      }
+    }
+  }
+
+  Future<void> _joinWithDevice(
+    BrilliantDevice device, {
+    required bool preserveVasModels,
+  }) async {
     _bindDeviceForSession(device);
 
     _log.info('[STATE] → joining');
@@ -917,13 +953,30 @@ mixin _LiveKitRoomManager on _$LiveKitController {
         ),
       );
       _inFlightConnect = connectFuture;
+      final dropped = Completer<void>();
+      _connectDropped = dropped;
       try {
-        await connectFuture;
+        await Future.any([connectFuture, dropped.future]);
+        if (dropped.isCompleted) {
+          _log.info('[JOIN] Room ended by the server during connect');
+          throw const _SessionCleanupException();
+        }
       } finally {
+        if (identical(_connectDropped, dropped)) {
+          _connectDropped = null;
+        }
         if (identical(_inFlightConnect, connectFuture)) {
           _inFlightConnect = null;
         }
-        if (!identical(_room, joinRoom)) {
+        if (dropped.isCompleted) {
+          // Not waited for by the next join; make it leave if it still joins.
+          unawaited(
+            connectFuture.then(
+              (_) => _disconnectOrphanRoom(joinRoom),
+              onError: (_) {},
+            ),
+          );
+        } else if (!identical(_room, joinRoom)) {
           _disconnectOrphanRoom(joinRoom);
         }
       }
@@ -1135,6 +1188,10 @@ mixin _LiveKitRoomManager on _$LiveKitController {
 
   /// connect() of the current or a replaced Room that has not settled yet.
   Future<void>? _inFlightConnect;
+
+  /// Set while [_joinRoom] waits for connect(). Completed when the server ends
+  /// that room first: connect() itself only fails after its media timeout.
+  Completer<void>? _connectDropped;
 
   /// A replaced Room whose connect() is still running can finish its join
   /// after ours and kick us. Give it a short time to settle first; a later
@@ -2524,25 +2581,41 @@ mixin _LiveKitRoomManager on _$LiveKitController {
         _joinPhase == _JoinPhase.joining && _vasModelLoadFuture != null;
     final phoneMode = ref.read(glasslessModeNotifierProvider);
     // duplicateIdentity kicks back off and then stop; see LiveKitRejoinPolicy.
-    final policyAllowsRejoin = _rejoinPolicy
-        .decide(DateTime.now())
-        .allowsRejoin;
+    final firstDecision = _rejoinPolicy.decide(DateTime.now());
+    final policyAllowsRejoin = firstDecision.allowsRejoin;
+    // The server ended the room we are still connecting to (e.g. the previous
+    // agent deleting the same-named room on its way out).
+    final connectDropped = _connectDropped;
+    final droppedDuringConnect =
+        connectDropped != null &&
+        !connectDropped.isCompleted &&
+        _joinPhase == _JoinPhase.joining &&
+        !midConnectVasLoad &&
+        firstDecision.action == LiveKitRejoinAction.rejoinWithFreshToken;
     // Halo-only: needs a bound BLE device. Phone mode uses glassless rejoin.
     final willAutoRejoin =
         policyAllowsRejoin &&
         !phoneMode &&
-        (_joinPhase == _JoinPhase.idle || midConnectVasLoad) &&
+        (_joinPhase == _JoinPhase.idle ||
+            midConnectVasLoad ||
+            droppedDuringConnect) &&
         !state.manuallyDisconnected &&
         state.device != null &&
         ref.mounted;
     final willGlasslessRejoin =
         policyAllowsRejoin &&
         phoneMode &&
-        (_joinPhase == _JoinPhase.idle || midConnectVasLoad) &&
+        (_joinPhase == _JoinPhase.idle ||
+            midConnectVasLoad ||
+            droppedDuringConnect) &&
         !state.manuallyDisconnected &&
         ref.mounted;
 
     _softRejoinIntended = willAutoRejoin || willGlasslessRejoin;
+    if (droppedDuringConnect && _softRejoinIntended) {
+      // End the dead connect now; the rejoin below takes over.
+      connectDropped.complete();
+    }
     if (state.device != null) {
       // Soft-stop when we will rejoin with BLE still up — keep models + mic so
       // wake-word stays live in pocket while LiveKit reconnects.

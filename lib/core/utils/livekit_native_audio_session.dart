@@ -61,7 +61,7 @@ abstract final class LiveKitNativeAudioSession {
     }
     _haloBleAudioOutput = active;
     _log.info('[LiveKitAudio] Halo BLE audio output=$active');
-    if (Platform.isIOS) {
+    if (Platform.isIOS || Platform.isAndroid) {
       unawaited(
         _ttsBridge
             .invokeMethod<void>('setHaloBleAudioOutput', active)

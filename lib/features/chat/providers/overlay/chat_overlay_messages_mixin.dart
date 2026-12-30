@@ -120,6 +120,26 @@ mixin _ChatOverlayMessagesMixin
     }
   }
 
+  /// The user's words for a turn Noa is already answering: goes above the
+  /// reply still being written, or at the end when no reply text came yet.
+  void addLateUserMessage(ChatMessage message) {
+    final replyId = _inFlightAgentReplyAfterLastUser();
+    if (replyId == null) {
+      onUserTurnStarted();
+      addMessage(message);
+      return;
+    }
+    addMessage(message);
+    final messages = List<ChatMessage>.from(state.messages);
+    final replyIdx = messages.indexWhere((m) => m.id == replyId);
+    if (replyIdx < 0 || messages.last.id != message.id) {
+      return;
+    }
+    messages.insert(replyIdx, messages.removeLast());
+    state = state.copyWith(messages: messages);
+    _bumpChatOverlayStreamTick();
+  }
+
   /// fullOnDevice "Capturing for memory": one committed speaker turn. Rendered
   /// as a user-styled row carrying [ChatConstants.captureSpeakerKey] so the
   /// agent-reply machinery never treats it as a Noa turn.

@@ -36,4 +36,22 @@ void main() {
       );
     });
   });
+
+  group('shouldHideCloudUserTextDuringAgentTts', () {
+    bool hide({required bool speaking, required bool realtime}) =>
+        shouldHideCloudUserTextDuringAgentTts(
+          agentSpeaking: speaking,
+          bargeInAccepted: false,
+          realtimeAgent: realtime,
+        );
+
+    test('Hybrid: hidden while the agent speaks', () {
+      expect(hide(speaking: true, realtime: false), isTrue);
+      expect(hide(speaking: false, realtime: false), isFalse);
+    });
+
+    test('realtime agent: text that lands after the reply started is kept', () {
+      expect(hide(speaking: true, realtime: true), isFalse);
+    });
+  });
 }

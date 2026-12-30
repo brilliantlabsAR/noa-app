@@ -226,7 +226,7 @@ void main() {
     });
   });
 
-  group('isLivePhoneJoinClaim (orphan recovery leaves it alone)', () {
+  group('isLiveJoinClaim (orphan recovery leaves it alone)', () {
     final now = DateTime(2026, 11, 19, 0, 28, 10);
 
     bool live({
@@ -234,7 +234,7 @@ void main() {
       int? claimGen = 7,
       int currentGen = 7,
       Duration age = const Duration(seconds: 2),
-    }) => isLivePhoneJoinClaim(
+    }) => isLiveJoinClaim(
       joining: joining,
       claimGen: claimGen,
       currentGen: currentGen,
@@ -259,7 +259,7 @@ void main() {
       expect(live(joining: false), isFalse);
       expect(live(claimGen: null), isFalse);
       expect(
-        isLivePhoneJoinClaim(
+        isLiveJoinClaim(
           joining: true,
           claimGen: 7,
           currentGen: 7,

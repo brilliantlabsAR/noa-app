@@ -83,6 +83,10 @@ class CloudUserBubbleAssembler {
     // Replacing pending with a later Soniox fragment is what cut long replies
     // down to a mid-sentence tail.
     if (_cloudUserBubbleSealed) {
+      if (newBubble && VasCapability.realtimeAgentSession) {
+        _addLateUserRow(text);
+        return;
+      }
       _pendingCloudUserTranscript = text;
       if (_openCloudUserMessageId == null) {
         return;
@@ -112,6 +116,28 @@ class CloudUserBubbleAssembler {
       return;
     }
     scheduleCommit();
+  }
+
+  /// Realtime agents send the user's words once, after the agent already took
+  /// the turn. Held until the reply ends, they would land below it.
+  void _addLateUserRow(String text) {
+    if (!ref.mounted) {
+      return;
+    }
+    _cloudUserBubbleCommitTimer?.cancel();
+    _cloudUserBubbleCommitTimer = null;
+    _pendingCloudUserTranscript = '';
+    _forceNewCloudUserBubble = false;
+    final overlay = ref.read(chatOverlayNotifierProvider.notifier);
+    final message = overlaychat.ChatMessage.user(
+      content: text,
+      sessionId: getSessionId(),
+    );
+    _openCloudUserMessageId = message.id;
+    _lastCommittedCloudUserText = text;
+    overlay.ensureSurfaceForLiveKitTurn();
+    overlay.addLateUserMessage(message);
+    onAppendUserChunk(text);
   }
 
   void scheduleCommit() {

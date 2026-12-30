@@ -83,6 +83,9 @@ mixin _LiveKitTranscriptionHandler on _$LiveKitController {
   /// Last hybrid agent text painted into the streaming reply bubble.
   String _cloudAgentStreamPainted = '';
 
+  /// Segment behind [_cloudAgentStreamPainted].
+  String? _cloudAgentStreamSegmentId;
+
   VasTranscriptionStreamAdapter? _vasTranscriptionAdapter;
 
   DateTime? _turnSttFinalizedAt;
@@ -710,6 +713,9 @@ mixin _LiveKitTranscriptionHandler on _$LiveKitController {
         state.voiceSessionMode != VoiceSessionMode.fullOnDevice) {
       _updateAgentStreamingUi(_cloudAgentStreamPainted, finalize: true);
       _cloudAgentStreamPainted = '';
+      // Its segment end only comes when the next reply starts; by then the
+      // next user row is in the list and this reply must not be drawn again.
+      _lastFinalizedCloudAgentSegmentId = _cloudAgentStreamSegmentId;
     }
     await _closeAgentStreamingTextInput();
   }
@@ -888,6 +894,7 @@ mixin _LiveKitTranscriptionHandler on _$LiveKitController {
     }
     // Agent bubble = exact lk.transcription cumulative from backend.
     _cloudAgentStreamPainted = text;
+    _cloudAgentStreamSegmentId = segmentId;
     _updateAgentStreamingUi(text, finalize: false);
     ref
         .read(conversationCoordinatorProvider.notifier)
@@ -908,9 +915,10 @@ mixin _LiveKitTranscriptionHandler on _$LiveKitController {
       return;
     }
     // Drop echo STT UI while agent TTS plays (unless barge already accepted).
-    if (shouldMuteHybridCloudInputDuringAgentTts(
+    if (shouldHideCloudUserTextDuringAgentTts(
       agentSpeaking: ref.read(agentSpeakingProvider),
       bargeInAccepted: _bargeInPcmSuppressed,
+      realtimeAgent: VasCapability.realtimeAgentSession,
     )) {
       return;
     }

@@ -1,8 +1,12 @@
 // ignore_for_file: avoid_print
 
+import 'dart:async';
+
+import 'package:brilliant_ble/brilliant_device.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 import 'package:noa/controllers/device_controller.dart';
 import 'package:noa/controllers/display_controller.dart';
 import 'package:noa/core/providers/glassless_mode_provider.dart';
@@ -19,6 +23,38 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _StubDeviceController extends DeviceController {
   @override
   DeviceState build() => const DeviceState(device: null);
+}
+
+/// Halo whose Lua lines the test sends itself.
+class _LineDevice extends Fake implements BrilliantDevice {
+  final lines = StreamController<String>.broadcast();
+  int listens = 0;
+
+  @override
+  Stream<String> get stringResponse {
+    listens++;
+    return lines.stream;
+  }
+}
+
+/// Like the real controller: every Lua line also updates the device state,
+/// from a listener that runs before the display's own.
+class _LineDeviceController extends DeviceController {
+  _LineDeviceController(this.device);
+
+  final _LineDevice device;
+
+  @override
+  DeviceState build() {
+    final sub = device.lines.stream.listen(
+      (line) => state = state.copyWith(
+        lastLuaMessage: line,
+        luaMessageCount: state.luaMessageCount + 1,
+      ),
+    );
+    ref.onDispose(sub.cancel);
+    return DeviceState(device: device);
+  }
 }
 
 /// Stub session coordinator: the real one listens to LiveKit / chat overlay,
@@ -72,6 +108,37 @@ void main() {
           (call) async => null,
         );
   });
+  test(
+    'a Lua line reaches the display although it updates the device state',
+    () async {
+      final device = _LineDevice();
+      final c = ProviderContainer(
+        overrides: [
+          deviceControllerProvider.overrideWith(
+            () => _LineDeviceController(device),
+          ),
+          backgroundSessionCoordinatorProvider.overrideWith(
+            _StubBackgroundSessionCoordinator.new,
+          ),
+          glasslessModeNotifierProvider.overrideWithValue(false),
+        ],
+      );
+      addTearDown(c.dispose);
+      addTearDown(device.lines.close);
+      final logged = <String>[];
+      final logs = Logger.root.onRecord.listen((r) => logged.add(r.message));
+      addTearDown(logs.cancel);
+      display(c);
+
+      device.lines.add('AVC:shown');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(c.read(deviceControllerProvider).luaMessageCount, 1);
+      expect(logged.where((m) => m.contains('avatar card ack')), hasLength(1));
+      expect(device.listens, 1);
+    },
+  );
+
   // ---------------------------------------------------------------------------
   // Group 1: resetForNewSession — state fields are observable via behaviour
   // ---------------------------------------------------------------------------

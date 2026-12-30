@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:brilliant_ble/brilliant_device.dart';
 import 'package:brilliant_msg/brilliant_msg.dart' show TxCode;
 import 'package:brilliant_msg/tx/image_sprite_block.dart';
@@ -305,7 +306,10 @@ class DisplayController extends _$DisplayController
       }
     });
     _attachDeviceStringListener();
-    ref.listen(deviceControllerProvider, (previous, next) {
+    // Only when the device itself changes. Every Lua line also updates the
+    // device state, so re-attaching on any change dropped this subscription
+    // while that same line was being delivered and the display never saw it.
+    ref.listen(deviceControllerProvider.select((s) => s.device), (_, _) {
       _attachDeviceStringListener();
     });
     // Observer only. The coordinator listens to LiveKit, device, standby and

@@ -29,6 +29,7 @@ mixin _ChatOverlayAgentReplyMixin
 
   /// Last assistant row after the latest user message that represents an
   /// in-flight voice / lk.chat reply for the current turn.
+  @override
   String? _inFlightAgentReplyAfterLastUser() {
     final slotIdx = _resolveAgentReplySlotIndex();
     if (slotIdx == null) {
@@ -40,11 +41,9 @@ mixin _ChatOverlayAgentReplyMixin
   /// Index of the assistant bubble for the current turn (after the last user msg).
   ///
   /// Prefers the tracked placeholder, then any in-flight assistant row for this turn.
+  /// With no user message (Noa spoke first) the whole list is the turn.
   int? _resolveAgentReplySlotIndex() {
     final lastUserIdx = _indexOfLastUserMessage();
-    if (lastUserIdx < 0) {
-      return null;
-    }
 
     final placeholderId = _agentReplyPlaceholderId;
     if (placeholderId != null) {

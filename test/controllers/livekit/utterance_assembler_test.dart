@@ -87,6 +87,39 @@ void main() {
       expect(updates.last.text, 'Could you please suggest');
     });
 
+    test('a finished segment sent again after reset is ignored', () {
+      assembler.onAgentStateChanged('listening');
+      assembler.onUserSegment('s1', 'Oh, great.');
+      assembler.onAgentStateChanged('speaking');
+      assembler.reset();
+      updates.clear();
+
+      assembler.onUserSegment('s1', 'Oh, great.');
+      expect(updates, isEmpty);
+
+      assembler.onUserSegment('s2', 'Yes, today.');
+      expect(updates.single.text, 'Yes, today.');
+      expect(updates.single.committed, isFalse);
+    });
+
+    test('a segment that kept growing after reset is still shown', () {
+      assembler.onUserSegment('s1', 'Can you');
+      assembler.onAgentTurnStarted();
+      assembler.reset();
+      assembler.onUserSegment('s1', 'Can you please');
+      expect(updates.last.text, 'Can you please');
+    });
+
+    test('the same words in a new segment are a new turn', () {
+      assembler.onUserSegment('s1', 'Yes.');
+      assembler.onAgentTurnStarted();
+      final firstId = updates.last.id;
+      assembler.reset();
+      assembler.onUserSegment('s2', 'Yes.');
+      expect(updates.last.id, isNot(firstId));
+      expect(updates.last.text, 'Yes.');
+    });
+
     test('unrelated new segment id replaces prior hypothesis', () {
       assembler.onUserSegment('s1', 'The Bible');
       assembler.onUserSegment('s2', 'We will suggest you');

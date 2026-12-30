@@ -4,6 +4,7 @@ part of 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 mixin _ChatOverlayListeningMixin
     on _$ChatOverlayNotifier, _ChatOverlayStateMixin {
   /// Clears stale reply / cinematic state when the user starts a new turn.
+  @override
   void onUserTurnStarted() {
     settleLiveCinematicReply();
     setTyping(false);
