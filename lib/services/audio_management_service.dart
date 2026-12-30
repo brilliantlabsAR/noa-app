@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:noa/core/constants/audio_constants.dart';
@@ -124,11 +125,34 @@ class AudioManagementService {
     }
   }
 
+  /// What to ask iOS for when a route wants [requested].
+  ///
+  /// iOS has no separate headphones choice in the app: its "Phone" route is
+  /// the speaker route. Forcing the loudspeaker wins over connected headphones
+  /// and moves the mic to the phone, so it is only forced while the sound is
+  /// on the phone itself. [currentType] is the active output, null if unknown.
+  @visibleForTesting
+  static String iosDeviceFor(String requested, {String? currentType}) {
+    if (requested != AudioConstants.speaker) {
+      return requested;
+    }
+    final onPhone =
+        currentType == null ||
+        currentType == 'speaker' ||
+        currentType == 'receiver';
+    return onPhone ? AudioConstants.speaker : AudioConstants.auto;
+  }
+
   /// Set the audio output device
   Future<bool> setAudioDevice(String deviceType) async {
     // Platform check removed to support iOS
     if (!Platform.isAndroid && !Platform.isIOS) {
       return false;
+    }
+
+    if (Platform.isIOS && deviceType == AudioConstants.speaker) {
+      final current = await getCurrentAudioDevice();
+      deviceType = iosDeviceFor(deviceType, currentType: current?.type);
     }
 
     try {

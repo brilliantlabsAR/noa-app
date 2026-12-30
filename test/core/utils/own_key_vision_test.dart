@@ -74,6 +74,7 @@ void main() {
   test('the agent is told about captions only with captions on', () {
     bool enabled({required bool captions}) => ImageCaptioningRpcPolicy.enabled(
       mode: VoiceSessionMode.hybridListening,
+      phoneCanCaption: VlmCapability.isPlatformVlmCapable,
       captionEnabled: captions,
       ownKeyVision: true,
     );

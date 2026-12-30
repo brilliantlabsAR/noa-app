@@ -354,6 +354,8 @@ not own LiveKit state; capturing and conversing stay in `LiveKitController`.
   not reclaim focus.
 - Output routes (`AudioRouteDeviceMode`): Halo mode shows Mute, Halo,
   Headphones and Phone; Phone mode shows Mute and Phone.
+  iOS has no Headphones choice: Phone uses connected headphones, else the
+  loudspeaker, and never forces the loudspeaker over them.
 - Mute output (`AudioConstants.none`): turns TTS off in prefs, skips local TTS
   and cues, and keeps the agent track playout off. The mic and the session
   keep running. System volume and other apps are untouched.

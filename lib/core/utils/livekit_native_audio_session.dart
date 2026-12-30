@@ -334,8 +334,10 @@ abstract final class LiveKitNativeAudioSession {
       if (preferSpeaker) AppleAudioCategoryOption.defaultToSpeaker,
     };
     try {
-      final audioManager = AudioManager.instance;
-      await audioManager.setAudioSessionOptions(
+      // Never force LiveKit's speaker output: that wins over connected
+      // headphones and moves the mic to the phone too. `defaultToSpeaker`
+      // already picks the loudspeaker over the earpiece without them.
+      await AudioManager.instance.setAudioSessionOptions(
         AudioSessionOptions.communication(
           apple: AppleAudioSessionConfiguration(
             category: AppleAudioCategory.playAndRecord,
@@ -344,14 +346,6 @@ abstract final class LiveKitNativeAudioSession {
           ),
         ),
       );
-      // The speaker preference also overrides the output port to the speaker.
-      if (audioManager.isSpeakerOutputPreferred != preferSpeaker ||
-          audioManager.isSpeakerOutputForced != preferSpeaker) {
-        await audioManager.setSpeakerOutputPreferred(
-          preferSpeaker,
-          force: preferSpeaker,
-        );
-      }
     } catch (e) {
       _log.fine('[LiveKitAudio] iOS LiveKit session apply failed: $e');
     }
