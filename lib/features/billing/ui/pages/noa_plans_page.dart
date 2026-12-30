@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:noa/core/constants/legal_urls.dart';
 import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/core/theme/app_text_styles.dart';
 import 'package:noa/core/theme/app_typography.dart';
@@ -10,11 +9,13 @@ import 'package:noa/features/billing/models/noa_plan_product.dart';
 import 'package:noa/features/billing/providers/app_store_billing_provider.dart';
 import 'package:noa/features/billing/utils/noa_billing_messages.dart';
 import 'package:noa/features/billing/widgets/noa_current_plan_banner.dart';
+import 'package:noa/features/billing/widgets/noa_plan_links.dart';
 import 'package:noa/features/billing/widgets/noa_plan_offers_section.dart';
+import 'package:noa/features/billing/widgets/noa_plan_info_section.dart';
 import 'package:noa/widgets/global/app_background.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-/// App Store paywall for Noa Plus and Noa Pro (iOS).
+/// Plans for Noa Plus and Noa Pro: the App Store paywall on iOS; on Android
+/// the plans only, with nothing to buy ([isNoaPlansViewOnly]).
 class NoaPlansPage extends ConsumerStatefulWidget {
   const NoaPlansPage({super.key});
 
@@ -94,17 +95,13 @@ class _NoaPlansPageState extends ConsumerState<NoaPlansPage> {
     });
   }
 
-  Future<void> _open(Uri uri) async {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
   @override
   Widget build(BuildContext context) {
     final textColor = Colors.black.withValues(alpha: 0.87);
-    final offersAsync = ref.watch(noaPlanOffersProvider);
+    final viewOnly = isNoaPlansViewOnly;
     final entitlementAsync = ref.watch(noaEntitlementNotifierProvider);
     final entitlement = entitlementAsync.value;
-    final canBuy = !(entitlement?.blocksPurchase ?? false);
+    final canBuy = !viewOnly && !(entitlement?.blocksPurchase ?? false);
 
     return Scaffold(
       backgroundColor: AppBackground.baseColor,
@@ -128,7 +125,8 @@ class _NoaPlansPageState extends ConsumerState<NoaPlansPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Choose your plan',
+                    // Android sells nothing: no call to action.
+                    viewOnly ? 'Noa plans' : 'Choose your plan',
                     style: AppTextStyles.title(
                       context,
                       fontSize: 20,
@@ -136,9 +134,13 @@ class _NoaPlansPageState extends ConsumerState<NoaPlansPage> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Noa Standard is free and remembers the last 3 days. '
-                    'Upgrade for more usage, the best AI models and longer '
-                    'memory.',
+                    viewOnly
+                        ? 'Noa Standard is free and remembers the last 3 days. '
+                              'Noa Plus and Noa Pro add more usage, the best AI '
+                              'models and longer memory.'
+                        : 'Noa Standard is free and remembers the last 3 days. '
+                              'Upgrade for more usage, the best AI models and '
+                              'longer memory.',
                     style: AppTypography.bodySmall(context)
                         .copyWith(color: AppColors.textColorGrey),
                   ),
@@ -146,6 +148,10 @@ class _NoaPlansPageState extends ConsumerState<NoaPlansPage> {
                       (entitlement.isPaid || entitlement.billingConflict)) ...[
                     const SizedBox(height: 16),
                     NoaCurrentPlanBanner(entitlement: entitlement),
+                    if (viewOnly && entitlement.isAppStore) ...[
+                      const SizedBox(height: 12),
+                      NoaAppleBilledNote(entitlement: entitlement),
+                    ],
                   ],
                   if (canBuy) ...[
                     const SizedBox(height: 16),
@@ -171,28 +177,11 @@ class _NoaPlansPageState extends ConsumerState<NoaPlansPage> {
                           setState(() => _period = s.first),
                     ),
                     const SizedBox(height: 16),
-                    offersAsync.when(
-                      loading: () => const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 48),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                      error: (_, _) => _unavailable(context),
-                      data: (offers) => offers.offers.isEmpty
-                          ? _unavailable(context)
-                          : NoaPlanOffersSection(
-                              offers: offers,
-                              entitlement: entitlementAsync,
-                              tier: _tier,
-                              period: _period,
-                              busy: _busy,
-                              onTierSelected: (tier) =>
-                                  setState(() => _tier = tier),
-                              onSubscribe: _subscribe,
-                              onRetryPlan: () => ref.invalidate(
-                                noaEntitlementNotifierProvider,
-                              ),
-                            ),
-                    ),
+                    _appStoreOffers(context, entitlementAsync),
+                  ],
+                  if (viewOnly && !(entitlement?.isPaid ?? false)) ...[
+                    const SizedBox(height: 16),
+                    const NoaPlanInfoSection(),
                   ],
                   if (_message != null) ...[
                     const SizedBox(height: 12),
@@ -204,7 +193,15 @@ class _NoaPlansPageState extends ConsumerState<NoaPlansPage> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  _links(context),
+                  if (viewOnly)
+                    const NoaPlanLinks()
+                  else
+                    NoaPlanLinks(
+                      onRestore: _busy ? null : _restore,
+                      onManage: () => ref
+                          .read(appStoreBillingServiceProvider)
+                          .showManageSubscriptions(),
+                    ),
                 ],
               ),
             ),
@@ -212,6 +209,36 @@ class _NoaPlansPageState extends ConsumerState<NoaPlansPage> {
         ],
       ),
     );
+  }
+
+  /// iOS: products from the App Store. Watched only here, so Android never
+  /// asks StoreKit.
+  Widget _appStoreOffers(
+    BuildContext context,
+    AsyncValue<NoaEntitlement?> entitlementAsync,
+  ) {
+    return ref
+        .watch(noaPlanOffersProvider)
+        .when(
+          loading: () => const Padding(
+            padding: EdgeInsets.symmetric(vertical: 48),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (_, _) => _unavailable(context),
+          data: (offers) => offers.offers.isEmpty
+              ? _unavailable(context)
+              : NoaPlanOffersSection(
+                  offers: offers,
+                  entitlement: entitlementAsync,
+                  tier: _tier,
+                  period: _period,
+                  busy: _busy,
+                  onTierSelected: (tier) => setState(() => _tier = tier),
+                  onSubscribe: _subscribe,
+                  onRetryPlan: () =>
+                      ref.invalidate(noaEntitlementNotifierProvider),
+                ),
+        );
   }
 
   Widget _unavailable(BuildContext context) {
@@ -222,45 +249,6 @@ class _NoaPlansPageState extends ConsumerState<NoaPlansPage> {
         textAlign: TextAlign.center,
         style: AppTypography.bodySmall(context)
             .copyWith(color: AppColors.textColorGrey),
-      ),
-    );
-  }
-
-  Widget _links(BuildContext context) {
-    // Same white surface as the plan cards: the page background is blue, so
-    // blue text straight on it was unreadable.
-    final style = AppTypography.bodySmall(
-      context,
-    ).copyWith(color: AppColors.primaryColorDark, fontWeight: FontWeight.w700);
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCardLight,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 4,
-        children: [
-          TextButton(
-            onPressed: _busy ? null : _restore,
-            child: Text('Restore Purchases', style: style),
-          ),
-          TextButton(
-            onPressed: () => ref
-                .read(appStoreBillingServiceProvider)
-                .showManageSubscriptions(),
-            child: Text('Manage Subscription', style: style),
-          ),
-          TextButton(
-            onPressed: () => _open(Uri.parse(LegalUrls.termsOfService)),
-            child: Text('Terms of Use', style: style),
-          ),
-          TextButton(
-            onPressed: () => _open(Uri.parse(LegalUrls.privacyPolicy)),
-            child: Text('Privacy Policy', style: style),
-          ),
-        ],
       ),
     );
   }

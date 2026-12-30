@@ -4,6 +4,7 @@ import 'package:noa/core/theme/app_text_styles.dart';
 import 'package:noa/core/theme/app_typography.dart';
 import 'package:noa/features/billing/models/noa_entitlement.dart';
 import 'package:noa/features/billing/models/noa_plan_labels.dart';
+import 'package:noa/features/billing/providers/app_store_billing_provider.dart';
 
 /// The account's current paid plan on the paywall, or a note that it is
 /// billed outside the App Store.
@@ -23,6 +24,8 @@ class NoaCurrentPlanBanner extends StatelessWidget {
               'support so you are not charged twice.'
         : entitlement.canBuyInApp
         ? NoaPlanLabels.statusLine(entitlement)
+        : isNoaPlansViewOnly
+        ? 'Your plan is billed outside the app.'
         : 'Your plan is billed outside the App Store. Manage it where you '
               'subscribed.';
 

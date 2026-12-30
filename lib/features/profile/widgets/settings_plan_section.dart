@@ -10,9 +10,9 @@ import 'package:noa/features/profile/theme/settings_theme.dart';
 import 'package:noa/features/profile/widgets/settings_link_row.dart';
 import 'package:noa/widgets/collapsible_container.dart';
 
-/// Collapsible Plan section: the current plan, the paywall and Apple's
-/// subscription management. Shown only once the server returned a plan, so
-/// it is absent on Android and wherever the server has subscriptions off.
+/// Collapsible Plan section: the current plan, the paywall and subscription
+/// management (Apple's, iOS only). Shown only once the server returned a
+/// plan, so it is absent wherever the server has subscriptions off.
 class SettingsPlanSection extends ConsumerWidget {
   const SettingsPlanSection({super.key});
 
@@ -58,7 +58,7 @@ class SettingsPlanSection extends ConsumerWidget {
             title: 'See Plans',
             onTap: () => context.push(RouteConstants.plans),
           ),
-          if (summary.isAppStore) ...[
+          if (summary.isAppStore && isNoaPaywallEnabled) ...[
             SettingsTheme.sectionDivider(context),
             SettingsLinkRow(
               title: 'Manage Subscription',

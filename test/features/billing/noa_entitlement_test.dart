@@ -56,6 +56,28 @@ void main() {
       expect(e.hasPaymentProblem, isFalse);
     });
 
+    test('only a paid Airwallex plan is a website plan', () {
+      NoaEntitlement parse(Map<String, dynamic> json) =>
+          NoaEntitlement.fromJson(json);
+      expect(
+        parse({'plan': 'plus', 'source': 'airwallex'}).isWebsitePlan,
+        isTrue,
+      );
+      expect(parse(_appleJson()).isWebsitePlan, isFalse);
+      expect(
+        parse({'plan': 'free', 'source': 'airwallex'}).isWebsitePlan,
+        isFalse,
+      );
+      expect(
+        parse({
+          'plan': 'plus',
+          'source': 'airwallex',
+          'plan_promo': {'applied': true, 'promo': 'halo_first_connect'},
+        }).isWebsitePlan,
+        isFalse,
+      );
+    });
+
     test('a free account has no product and nothing renewing', () {
       final e = NoaEntitlement.fromJson({
         'plan': 'free',

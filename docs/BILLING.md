@@ -195,9 +195,11 @@ refreshes the entitlement and shows `NoaBillingMessages.afterRestore`.
 
 - **iOS.** `isNoaPaywallEnabled` is `Platform.isIOS`. Plan screens still show
   only after the server returns a plan.
-- **Android.** No in-app purchase. `NoaEntitlementNotifier` returns null, so
-  there is no Plan section and no "See plans" button. The quota bar and the
-  limit dialog work the same.
+- **Android.** View-only plans (`isNoaPlansViewOnly`): the Plan section, "See
+  plans" and `/plans` show the current plan and what each plan includes, with
+  no prices, purchase, Restore or link to buy (`NoaPlanInfoSection`). A plan
+  bought on the website reads "Billed outside the app"; an App Store plan says
+  to manage it on an iPhone (`NoaAppleBilledNote`). StoreKit is never used.
 - **Plans billed outside the App Store.** The app opens no web checkout and
   has no link to buy outside the App Store (`SubscriptionLimitPrompt`). A
   plan with a non-`apple` source shows "Billed outside the App Store". When
@@ -217,6 +219,7 @@ Unit tests (run with `fvm flutter test <path>`):
 |------|--------|
 | `test/features/billing/app_store_billing_service_test.dart` | Delivery, finish rules, retries, purchase and restore outcomes, with a fake `StoreKitGateway`. |
 | `test/features/billing/noa_entitlement_test.dart` | `NoaEntitlement.fromJson` and its getters. |
+| `test/features/billing/noa_plan_info_section_test.dart` | View-only plans: nothing to buy, the Apple billing note. |
 | `test/features/billing/noa_entitlement_provider_test.dart` | `NoaEntitlementNotifier`: per-account load, service off, late fetches. |
 | `test/services/messaging/app_message_deduper_billing_test.dart` | Each plan change is handled once. |
 | `test/providers/quota_provider_test.dart` | `QuotaState`, BYOK, `QuotaNotifier` merging and persistence. |
@@ -224,7 +227,8 @@ Unit tests (run with `fvm flutter test <path>`):
 | `test/core/utils/quota_api_error_test.dart` | 402 and `quota_exceeded` detection. |
 
 Host tests set `debugNoaPaywallEnabledOverride` to turn subscriptions on off
-iOS.
+iOS, and `debugNoaPlansViewOnlyOverride` to turn view-only plans on off
+Android.
 
 StoreKit sandbox:
 

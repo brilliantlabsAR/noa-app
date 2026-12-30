@@ -120,6 +120,9 @@ class NoaEntitlement {
 
   bool get isAppStore => source == 'apple';
 
+  /// A paid plan bought on the website (Airwallex checkout).
+  bool get isWebsitePlan => isPaid && source == 'airwallex' && !isPromo;
+
   /// The App Store product this account is on right now, if any.
   NoaPlanProduct? get currentProduct {
     if (!isAppStore || !isPaid) {
