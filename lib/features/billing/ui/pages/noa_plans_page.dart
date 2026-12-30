@@ -136,11 +136,10 @@ class _NoaPlansPageState extends ConsumerState<NoaPlansPage> {
                   Text(
                     viewOnly
                         ? 'Noa Standard is free and remembers the last 3 days. '
-                              'Noa Plus and Noa Pro add more usage, the best AI '
-                              'models and longer memory.'
+                              'Noa Plus and Noa Pro add more usage and longer '
+                              'memory.'
                         : 'Noa Standard is free and remembers the last 3 days. '
-                              'Upgrade for more usage, the best AI models and '
-                              'longer memory.',
+                              'Upgrade for more usage and longer memory.',
                     style: AppTypography.bodySmall(context)
                         .copyWith(color: AppColors.textColorGrey),
                   ),
