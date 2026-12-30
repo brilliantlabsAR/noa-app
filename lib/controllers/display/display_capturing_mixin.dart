@@ -66,6 +66,8 @@ mixin _DisplayCapturingMixin on _$DisplayController, _DisplayStateMixin {
       return showNoteTakingCapturing();
     }
     return _enqueueDisplay('showUntriggeredListening', () async {
+      // Idle again: without this standby treats the HUD as still in use.
+      _prefersCapturingHint = true;
       _conversingRainbowHold = false;
       _baseLayout = HaloLayout.speechLayout;
       await _ensureKind(HaloDisplayKind.speech, allowDuringSpeechPin: true);
@@ -157,19 +159,25 @@ mixin _DisplayCapturingMixin on _$DisplayController, _DisplayStateMixin {
   /// Note Taking / Memory Capturing: No red dot. Show "Capturing for memory"
   /// text fading in and out in Lua, wave hidden.
   Future<void> showNoteTakingCapturing() async {
-    return _enqueueDisplay('showNoteTakingCapturing', () async {
-      _baseLayout = HaloLayout.speechLayout;
-      await _ensureKind(HaloDisplayKind.speech, allowDuringSpeechPin: true);
-      await _sendSpeechWave(mode: 3);
-      await _sendHudChromeImpl(
-        const HudChromeRequest(
-          text: 'Capturing for memory',
-          capturingDot: false,
-          kind: HaloDisplayKind.speech,
-          persist: true,
-        ),
-      );
-    }, priority: DisplayTransactionPriority.displacing);
+    return _enqueueDisplay(
+      'showNoteTakingCapturing',
+      _pushNoteTakingHud,
+      priority: DisplayTransactionPriority.displacing,
+    );
+  }
+
+  Future<void> _pushNoteTakingHud() async {
+    _baseLayout = HaloLayout.speechLayout;
+    await _ensureKind(HaloDisplayKind.speech, allowDuringSpeechPin: true);
+    await _sendSpeechWave(mode: 3);
+    await _sendHudChromeImpl(
+      const HudChromeRequest(
+        text: 'Capturing for memory',
+        capturingDot: false,
+        kind: HaloDisplayKind.speech,
+        persist: true,
+      ),
+    );
   }
 
   @override
@@ -321,6 +329,12 @@ mixin _DisplayCapturingMixin on _$DisplayController, _DisplayStateMixin {
 
         await _retryStandbyDisplayPush(() async {
           resetForNewSession();
+          // The note may be what woke Halo: its HUD went out before Lua was
+          // ready, so draw it again instead of the idle chrome.
+          if (ref.read(isNoteTakingActiveProvider)) {
+            await _pushNoteTakingHud();
+            return;
+          }
           await _pushCapturingListeningHintOrDefer(
             reason: 'restoreCapturingHintAfterStandbyWake',
           );

@@ -187,6 +187,14 @@ class LiveKitConfig {
   /// evades the arrival-based watchdog.
   static const int haloTapZeroSignalFrameLimit = 500;
 
+  /// Reply audio still in the WebRTC jitter buffer when the agent reports
+  /// `listening` is sent to Halo for this long.
+  static const Duration haloReplyTailWindow = Duration(milliseconds: 300);
+
+  /// Time for the last tail frames to leave the LC3 encoder before the Halo
+  /// stream is told to finish (a later frame would cancel the finish).
+  static const Duration haloReplyTailEncodeSlack = Duration(milliseconds: 100);
+
   /// Let LC3 TX drain before speech-wave OFF.
   static const Duration haloSpeechWaveOffDelay = Duration(milliseconds: 500);
 

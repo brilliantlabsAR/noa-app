@@ -75,6 +75,10 @@ mixin _LiveKitAudioHandler on _$LiveKitController {
 
   /// Delay speech-wave OFF until LC3 TX drains (avoids GATT contention).
   Timer? _haloSpeechWaveOffTimer;
+
+  /// Runs while the last audio of a finished cloud reply is still arriving.
+  Timer? _haloReplyTailTimer;
+  DateTime? _haloReplyTailUntil;
   int _haloSpeechWaveOffAttempts = 0;
 
   /// Halo downlink: tap decoded PCM from the agent WebRTC track.
@@ -1192,6 +1196,7 @@ mixin _LiveKitAudioHandler on _$LiveKitController {
     _latchHeardAudible = false;
     _softSpeakArmedByTranscript = false;
     _cancelHaloSpeechWaveOff();
+    _cancelHaloReplyTail();
 
     // Dispose decoder only on non-VAS path (VAS stops its own decoder).
     // Soft auto-rejoin keeps VAS + LC3 RX alive for wake-word.
@@ -1795,6 +1800,7 @@ mixin _LiveKitAudioHandler on _$LiveKitController {
     if (VasCapability.isFullOnDeviceVasSupported(state.device)) {
       return;
     }
+    _cancelHaloReplyTail();
     _bargeInPcmSuppressed = true;
     _bargeInPcmSuppressedAt = DateTime.now();
     _hybridBargeListenNudgeAt = null;
@@ -1985,7 +1991,13 @@ mixin _LiveKitAudioHandler on _$LiveKitController {
   }
 
   void noteCloudAgentLifecycleState(String agentState) {
+    final wasSpeaking = _lastCloudAgentState == 'speaking';
+    final wasInterrupted = _bargeInPcmSuppressed;
     _lastCloudAgentState = agentState;
+    // `thinking` can follow `listening` at once; the last words still play.
+    if (agentState != 'thinking') {
+      _cancelHaloReplyTail();
+    }
     // Keep transcript latch through speaking; clear when agent is done.
     if (agentState == 'listening') {
       clearAgentTranscriptAudioLatch('agent listening');
@@ -2021,11 +2033,21 @@ mixin _LiveKitAudioHandler on _$LiveKitController {
         );
       } else if (LiveKitConfig.isHaloBleAudioRoute(route) &&
           state.device != null) {
-        try {
-          ref
-              .read(deviceControllerProvider.notifier)
-              .releaseHaloSpeakerAfterAgentTurn();
-        } catch (_) {}
+        if (wasSpeaking && !wasInterrupted) {
+          _haloReplyTailUntil = DateTime.now().add(
+            LiveKitConfig.haloReplyTailWindow,
+          );
+          _haloReplyTailTimer = Timer(
+            LiveKitConfig.haloReplyTailWindow +
+                LiveKitConfig.haloReplyTailEncodeSlack,
+            () {
+              _cancelHaloReplyTail();
+              _releaseHaloSpeaker(interrupted: false);
+            },
+          );
+        } else {
+          _releaseHaloSpeaker(interrupted: wasInterrupted);
+        }
       }
     }
     if (agentState == 'speaking') {
@@ -2062,6 +2084,25 @@ mixin _LiveKitAudioHandler on _$LiveKitController {
       _haloTapSilentRetryUsed = false;
       unawaited(_verifyHaloTapReceiving());
     }
+  }
+
+  void _releaseHaloSpeaker({required bool interrupted}) {
+    if (!ref.mounted) {
+      return;
+    }
+    try {
+      ref
+          .read(deviceControllerProvider.notifier)
+          .releaseHaloSpeakerAfterAgentTurn(interrupted: interrupted);
+    } catch (e) {
+      _log.fine('[HALO_TX] release after agent turn: $e');
+    }
+  }
+
+  void _cancelHaloReplyTail() {
+    _haloReplyTailTimer?.cancel();
+    _haloReplyTailTimer = null;
+    _haloReplyTailUntil = null;
   }
 
   /// Wait for LC3 TX to drain before wave-OFF (GATT contention otherwise).
@@ -2266,6 +2307,14 @@ mixin _LiveKitAudioHandler on _$LiveKitController {
       }
     }
 
+    // The reply is over for the UI, but its last words are still arriving:
+    // send them to Halo without touching the speaking state.
+    final tailUntil = _haloReplyTailUntil;
+    if (tailUntil != null && DateTime.now().isBefore(tailUntil)) {
+      _forwardAgentPcmToHalo(data, rate);
+      return;
+    }
+
     final cloudSpeaking =
         _lastCloudAgentState == 'speaking' || _agentTranscriptAudioLatch;
 
@@ -2330,6 +2379,10 @@ mixin _LiveKitAudioHandler on _$LiveKitController {
       );
     }
 
+    _forwardAgentPcmToHalo(data, rate);
+  }
+
+  void _forwardAgentPcmToHalo(Uint8List data, int rate) {
     // Loudness conditioning lives in enqueueHaloSpeakerAudio so hybrid /
     // hybrid Halo TTS share one wire path with on-device TTS.
     ref

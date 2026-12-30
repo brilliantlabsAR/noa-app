@@ -461,10 +461,21 @@ mixin _DisplayTextMixin on _$DisplayController, _DisplayStateMixin {
       }
       if (conversationEnding) {
         _conversingRainbowHold = false;
-        // A memory capture keeps its own HUD (as in enterCapturingState).
-        if (ref.read(isNoteTakingActiveProvider)) {
-          return;
+      }
+      // A memory capture keeps its own HUD (as in enterCapturingState). The
+      // wave-off is delayed, so a note opened right after a reply is already
+      // on the glass here: release the speech state, draw nothing.
+      if (ref.read(isNoteTakingActiveProvider)) {
+        _conversingRainbowHold = false;
+        _speechLayoutPinned = false;
+        if (_displayState == _DisplayState.agentSpeaking) {
+          _displayState = _DisplayState.idle;
         }
+        if (_ttsDisplayPowerSaveActive) {
+          _ttsDisplayPowerSaveActive = false;
+          await _setDisplayPowerSave(on: false);
+        }
+        return;
       }
       if (_imageHeldOverSpeech) {
         // The picture's owner releases it and restores the HUD then.

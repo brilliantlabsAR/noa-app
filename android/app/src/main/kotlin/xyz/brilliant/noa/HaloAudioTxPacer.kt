@@ -73,6 +73,8 @@ class HaloAudioTxPacer(
     private var consecutiveBusyRetries = 0
     private var underrunGraceRemaining = 0
     private var streamStarted = false
+    /** No more audio is coming: play out the queue, then stop without grace. */
+    private var finishing = false
     private var firstEnqueueUptimeMs = 0L
     private var highWater = 0
     private val underrunSkips = AtomicInteger(0)
@@ -198,6 +200,16 @@ class HaloAudioTxPacer(
                                 "sinceWriteMs" to sinceWrite,
                             ),
                         )
+                    }
+                }
+            }
+            "finish" -> {
+                post {
+                    val n = synchronized(queue) { queue.size }
+                    // The next tick stops the stream once the queue is empty.
+                    finishing = pacing.get()
+                    Handler(android.os.Looper.getMainLooper()).post {
+                        result.success(n)
                     }
                 }
             }
@@ -345,6 +357,7 @@ class HaloAudioTxPacer(
             }
             // Fresh frames cancel underrun grace.
             underrunGraceRemaining = 0
+            finishing = false
         }
         startPacingIfNeeded()
     }
@@ -355,6 +368,7 @@ class HaloAudioTxPacer(
         }
         reportEmpty = false
         underrunGraceRemaining = 0
+        finishing = false
         streamStarted = false
         firstEnqueueUptimeMs = 0L
         nextDeadlineUptimeMs = 0L
@@ -472,7 +486,7 @@ class HaloAudioTxPacer(
                 } else {
                     SystemClock.uptimeMillis() - firstEnqueueUptimeMs
                 }
-            if (depth < START_WATERMARK_FRAMES && waited < START_FORCE_MS) {
+            if (!finishing && depth < START_WATERMARK_FRAMES && waited < START_FORCE_MS) {
                 return
             }
             streamStarted = true
@@ -509,7 +523,7 @@ class HaloAudioTxPacer(
             synchronized(queue) {
                 if (queue.isEmpty()) {
                     underrunGraceRemaining--
-                    if (underrunGraceRemaining >= 0) {
+                    if (underrunGraceRemaining >= 0 && !finishing) {
                         underrunSkips.incrementAndGet()
                         underrunLogCounter++
                         if (underrunLogCounter % UNDERRUN_LOG_EVERY == 0) {
@@ -525,6 +539,7 @@ class HaloAudioTxPacer(
                         }
                     } else {
                         pacing.set(false)
+                        finishing = false
                         streamStarted = false
                         firstEnqueueUptimeMs = 0L
                         nextDeadlineUptimeMs = 0L
