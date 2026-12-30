@@ -10,8 +10,6 @@ import 'package:noa/core/constants/device_constants.dart';
 import 'package:noa/core/constants/program_constants.dart';
 import 'package:noa/core/router/route_constants.dart';
 import 'package:noa/core/state/app_state_manager.dart';
-import 'package:noa/core/storage/app_storage.dart';
-import 'package:noa/core/storage/storage_keys.dart';
 import 'package:noa/features/navigation/play_media_listener.dart';
 import 'package:noa/features/programs/catalog/graph_validation_issue.dart';
 import 'package:noa/features/programs/constants/guided_editor_keys.dart';
@@ -23,7 +21,7 @@ import 'package:noa/features/programs/guided/guided_error_helper.dart';
 import 'package:noa/features/programs/guided/guided_node_card.dart';
 import 'package:noa/features/programs/ui/pages/guided_node_detail_screen.dart';
 import 'package:noa/features/programs/guided/guided_node_panel.dart';
-import 'package:noa/features/programs/guided/widgets/guided_flow_view.dart';
+import 'package:noa/features/programs/guided/widgets/step_uses_lines.dart';
 import 'package:noa/features/programs/guided/services/node_validation_service.dart';
 import 'package:noa/features/programs/models/program_models.dart';
 import 'package:noa/features/programs/providers/ai_suggestions_provider.dart';
@@ -45,7 +43,6 @@ import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/core/theme/app_typography.dart';
 import 'package:noa/features/programs/theme/program_theme.dart';
 import 'package:noa/features/programs/services/program_run_reporter.dart';
-import 'package:noa/widgets/sliding_pill_segmented_control.dart';
 
 final _log = Logger('GuidedProgramEditor');
 
@@ -63,26 +60,6 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
     with TickerProviderStateMixin {
   // ── State ────────────────────────────────────────────────────────────────
   bool _isNodePanelOpen = false;
-
-  /// Steps or Flow; the last pick is kept on this phone.
-  GuidedEditorView _view = GuidedEditorView.fromStored(
-    AppStorage.isReady
-        ? AppStorage.instance.getString(StorageKeys.miniAppEditorView)
-        : null,
-  );
-
-  void _setView(GuidedEditorView view) {
-    if (view == _view) {
-      return;
-    }
-    HapticFeedback.selectionClick();
-    setState(() => _view = view);
-    if (AppStorage.isReady) {
-      unawaited(
-        AppStorage.instance.setString(StorageKeys.miniAppEditorView, view.name),
-      );
-    }
-  }
 
   bool _initialAutoFillDone = false;
   bool _suppressAutoFillListener = false;
@@ -919,29 +896,13 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
           children: [
             // ── Canvas (full width — panel overlays, does not squeeze rows) ─
             Positioned.fill(
-              child: Column(
-                children: [
-                  if (orderedNodes.isNotEmpty) _buildViewSwitch(),
-                  Expanded(
-                    child:
-                        _view == GuidedEditorView.flow &&
-                            orderedNodes.isNotEmpty
-                        ? GuidedFlowView(
-                            nodes: orderedNodes,
-                            stateOf: (node) =>
-                                _resolveNodeState(node, currentNodeId),
-                            onStepTap: _onNodeTap,
-                          )
-                        : _buildCanvas(
-                            context,
-                            orderedNodes,
-                            currentNodeId,
-                            isRunning,
-                            accentColor,
-                            pendingSuggestionCount,
-                          ),
-                  ),
-                ],
+              child: _buildCanvas(
+                context,
+                orderedNodes,
+                currentNodeId,
+                isRunning,
+                accentColor,
+                pendingSuggestionCount,
               ),
             ),
 
@@ -1065,31 +1026,6 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
     );
   }
 
-  Widget _buildViewSwitch() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 260),
-          child: SlidingPillSegmentedControl<GuidedEditorView>(
-            segments: const [
-              PillSegment(
-                value: GuidedEditorView.steps,
-                label: GuidedUiStrings.viewSteps,
-              ),
-              PillSegment(
-                value: GuidedEditorView.flow,
-                label: GuidedUiStrings.viewFlow,
-              ),
-            ],
-            selected: _view,
-            onSelected: _setView,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildCanvas(
     BuildContext context,
     List<SimpleNode> orderedNodes,
@@ -1107,6 +1043,8 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
         programColor: accentColor,
       );
     }
+
+    final uses = StepUse.forSteps(orderedNodes);
 
     return CustomScrollView(
       controller: _scrollController,
@@ -1148,6 +1086,7 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
                 key: ValueKey(node.id),
                 node: node,
                 index: index,
+                uses: uses[node.id] ?? const [],
                 nodeState: nodeState,
                 isDirty: isDirty,
                 isPreflightHighlighted: isPreflight,
@@ -1208,7 +1147,8 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
             ),
           ),
 
-        const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
+        // Room so the + and Run buttons never cover the last step.
+        const SliverPadding(padding: EdgeInsets.only(bottom: 104)),
       ],
     );
   }
@@ -1266,6 +1206,7 @@ class _GuidedProgramEditorState extends ConsumerState<GuidedProgramEditor>
 class _NodeRow extends StatefulWidget {
   final SimpleNode node;
   final int index;
+  final List<StepUse> uses;
   final GuidedNodeState nodeState;
   final bool isDirty;
   final bool isPreflightHighlighted;
@@ -1279,6 +1220,7 @@ class _NodeRow extends StatefulWidget {
     super.key,
     required this.node,
     required this.index,
+    required this.uses,
     required this.nodeState,
     required this.isDirty,
     required this.isPreflightHighlighted,
@@ -1316,6 +1258,7 @@ class _NodeRowState extends State<_NodeRow> {
     final Widget card = Expanded(
       child: GuidedNodeCard(
         node: widget.node,
+        uses: widget.uses,
         nodeState: widget.nodeState,
         isDirty: widget.isDirty,
         isPreflightHighlighted: widget.isPreflightHighlighted,

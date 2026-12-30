@@ -169,7 +169,7 @@ void main() {
     });
   });
 
-  group('Flow view reads the wired steps', () {
+  group('step links read the wired steps', () {
     test('Halo photo app links every step to the one before', () {
       final nodes = _wire(
         const QuickBuildPlan(
