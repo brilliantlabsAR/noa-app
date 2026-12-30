@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:noa/core/storage/realtime_api_key_store.dart';
 import 'package:noa/features/avatar/current_user_avatar_provider.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/world/providers/friends_list_provider.dart';
 import 'package:noa/features/billing/providers/app_store_billing_provider.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
@@ -153,6 +154,8 @@ List<ProviderOrFamily> get _userScopedProviders => [
   pendingProgramsNotifierProvider,
   // Rebuilds from the on-device pending record, which logout() clears first.
   evolutionNotifierProvider,
+  // User A's name prompt (and "already asked this run") must not carry over.
+  namePromptNotifierProvider,
   // User A's shadow, advice ask, connection or chapter (and what was already
   // shown this run) must not carry over to User B.
   npcTalkProvider,

@@ -90,6 +90,7 @@ FriendLocation friendLocationFromSearchUser(
     losses: u.losses,
     isNpc: u.isNpc,
     isUserCreatedNpc: u.isUserCreatedNpc,
+    npcCreatorId: u.npcCreatorId,
     profileSlug: npcSlug,
   );
 }

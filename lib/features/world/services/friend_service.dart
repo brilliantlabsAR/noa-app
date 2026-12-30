@@ -484,6 +484,9 @@ class FriendLocation {
   /// A player made this NPC; only these can be reported.
   final bool isUserCreatedNpc;
 
+  /// The player who made this NPC; null when built-in or kept private.
+  final String? npcCreatorId;
+
   /// PvE `profile_slug` (e.g. milton). Map NPCs send this as username,
   /// not as the UUID in user_id.
   final String? profileSlug;
@@ -517,6 +520,7 @@ class FriendLocation {
     this.losses,
     this.isNpc = false,
     this.isUserCreatedNpc = false,
+    this.npcCreatorId,
     this.profileSlug,
   });
 
@@ -553,16 +557,19 @@ class FriendLocation {
       losses: losses,
       isNpc: isNpc,
       isUserCreatedNpc: isUserCreatedNpc,
+      npcCreatorId: npcCreatorId,
       profileSlug: profileSlug,
     );
   }
 }
 
 /// The NPC card reads these from its marker: the invite badge decides Talk
-/// vs distance, the position the distance.
+/// vs distance, the position the distance, the creator id the "Created by"
+/// line.
 bool npcCardFieldsChanged(FriendLocation a, FriendLocation b) =>
     a.challengeCount != b.challengeCount ||
     a.pendingChallengeId != b.pendingChallengeId ||
     a.lastChallengeText != b.lastChallengeText ||
+    a.npcCreatorId != b.npcCreatorId ||
     a.latitude != b.latitude ||
     a.longitude != b.longitude;

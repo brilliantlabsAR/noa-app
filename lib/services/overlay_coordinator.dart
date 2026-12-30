@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:logging/logging.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/evolution/providers/evolution_notifier.dart';
 import 'package:noa/features/game/providers/encounter_controller.dart';
@@ -229,6 +230,7 @@ class OverlayCoordinator extends _$OverlayCoordinator {
         ref.read(challengeWizardProvider.notifier).dismiss();
       case ActiveOverlayKind.evolution:
         ref.read(evolutionNotifierProvider.notifier).dismiss();
+        ref.read(namePromptNotifierProvider.notifier).dismiss();
       case ActiveOverlayKind.npcTalk:
         ref.read(npcTalkProvider.notifier).dismiss();
       case ActiveOverlayKind.program:

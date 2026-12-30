@@ -21,6 +21,7 @@ import 'package:noa/features/avatar/constants/avatar_map_layout_constants.dart';
 import 'package:noa/features/avatar/embryo/hatching_state_provider.dart';
 import 'package:noa/features/avatar/genesis/genesis_inbox.dart';
 import 'package:noa/features/avatar/growth_hud_state_provider.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/avatar/post_fight_stat_provider.dart';
 import 'package:noa/features/avatar/providers/hero_avatar_layer_visibility_provider.dart';
 import 'package:noa/features/avatar/widgets/avatar_event_callout_layer.dart';

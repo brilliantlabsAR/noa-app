@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:noa/core/constants/avatar_constants.dart';
 import 'package:noa/core/constants/interaction_constants.dart';
 import 'package:noa/core/theme/app_colors.dart';
@@ -9,12 +9,12 @@ import 'package:noa/core/utils/app_haptics.dart';
 import 'package:noa/core/utils/emoji_text_span.dart';
 import 'package:noa/features/avatar/current_user_avatar_provider.dart';
 import 'package:noa/features/avatar/genesis/models/genesis_v3_models.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/chat/widgets/noa_chat_input_bar.dart';
 import 'package:noa/features/evolution/models/evolution_state.dart';
 import 'package:noa/features/evolution/providers/evolution_notifier.dart';
 import 'package:noa/features/game/providers/encounter_controller.dart';
-import 'package:noa/widgets/encounter_cinematic_text.dart';
 import 'package:noa/features/navigation/providers/page_bounds_provider.dart';
 import 'package:noa/features/overlay/providers/challenge_wizard_provider.dart';
 import 'package:noa/features/overlay/providers/npc_talk_provider.dart';
@@ -23,32 +23,34 @@ import 'package:noa/features/overlay/support/genesis_overlay_sequence.dart';
 import 'package:noa/features/overlay/support/overlay_session_teardown.dart';
 import 'package:noa/features/overlay/theme/overlay_theme.dart';
 import 'package:noa/features/overlay/widgets/shared/encounter_answer_options.dart';
+import 'package:noa/features/overlay/widgets/shared/encounter_opponent_avatar.dart';
 import 'package:noa/features/overlay/widgets/shared/encounter_outcome_widget.dart';
 import 'package:noa/features/overlay/widgets/shared/line_fade_in_text.dart';
 import 'package:noa/features/overlay/widgets/shared/overlay_name_tag.dart';
 import 'package:noa/features/overlay/widgets/shared/pixel_bubble.dart';
-import 'package:noa/widgets/thinking_dots.dart';
 import 'package:noa/features/overlay/widgets/universal_overlay_listener_host.dart';
 import 'package:noa/features/overlay/widgets/universal_overlay_listeners.dart';
+import 'package:noa/models/game/pvp_answer_clock.dart';
 import 'package:noa/providers/voice_overlay_session_owner.dart';
 import 'package:noa/services/game/pvp_session_fields.dart';
 import 'package:noa/services/voice/voice_interaction_coordinator.dart';
-import 'package:noa/models/game/pvp_answer_clock.dart';
 import 'package:noa/widgets/candy/candy.dart';
-import 'package:noa/features/overlay/widgets/shared/encounter_opponent_avatar.dart';
+import 'package:noa/widgets/encounter_cinematic_text.dart';
+import 'package:noa/widgets/global/header_system.dart';
 import 'package:noa/widgets/noa_avatar.dart';
 import 'package:noa/widgets/pvp_answer_clock_view.dart';
-import 'package:noa/widgets/global/header_system.dart';
+import 'package:noa/widgets/thinking_dots.dart';
 
-part 'universal_overlay_genesis_section.dart';
-part 'universal_overlay_encounter_intro_section.dart';
-part 'universal_overlay_combat_hud_section.dart';
 part 'universal_overlay_challenge_wizard_section.dart';
+part 'universal_overlay_combat_hud_section.dart';
+part 'universal_overlay_encounter_intro_section.dart';
 part 'universal_overlay_evolution_section.dart';
-part 'universal_overlay_npc_talk_section.dart';
-part 'universal_overlay_npc_talk_parts.dart';
+part 'universal_overlay_genesis_section.dart';
+part 'universal_overlay_name_prompt_section.dart';
 part 'universal_overlay_npc_talk_contact.dart';
+part 'universal_overlay_npc_talk_parts.dart';
 part 'universal_overlay_npc_talk_replies.dart';
+part 'universal_overlay_npc_talk_section.dart';
 part 'universal_overlay_npc_talk_thread.dart';
 
 /// Master overlay that drives all three flows — Genesis, PvE, and PvP — from
@@ -741,6 +743,9 @@ class _UniversalInteractionOverlayState
     final evolutionActive = ref.watch(
       evolutionNotifierProvider.select((evo) => evo.isConversationActive),
     );
+    final namePromptActive = ref.watch(
+      namePromptNotifierProvider.select((p) => p.isConversationActive),
+    );
     final npcTalkActive = ref.watch(
       npcTalkProvider.select((talk) => talk.isActive),
     );
@@ -754,6 +759,7 @@ class _UniversalInteractionOverlayState
         !genesisActive &&
         !wizardActive &&
         !evolutionActive &&
+        !namePromptActive &&
         !npcTalkActive) {
       return UniversalOverlayListeners(
         host: this,
@@ -846,6 +852,13 @@ class _UniversalInteractionOverlayState
         ),
       );
     }
+    if (namePromptActive) {
+      ref.watch(
+        namePromptNotifierProvider.select(
+          (p) => (p.questionTick, p.lastPlayerAnswer, p.pendingCheck, p.saved),
+        ),
+      );
+    }
     if (npcTalkActive) {
       ref.watch(npcTalkProvider.select((t) => (t.talk, t.tick)));
     }
@@ -864,6 +877,7 @@ class _UniversalInteractionOverlayState
         !genesisActive &&
         !wizardActive &&
         !evolutionActive &&
+        !namePromptActive &&
         !npcTalkActive) {
       activeContent = const SizedBox.shrink(key: ValueKey('inactive'));
     }
@@ -918,11 +932,26 @@ class _UniversalInteractionOverlayState
         ),
       );
     }
+    // ── The avatar asking a player with no name for one ───────────────────
+    else if (!encounterActive &&
+        !genesisActive &&
+        !wizardActive &&
+        namePromptActive) {
+      activeContent = KeyedSubtree(
+        key: const ValueKey('name_prompt'),
+        child: _buildNamePrompt(
+          context,
+          ref.read(namePromptNotifierProvider),
+          headerBottom,
+        ),
+      );
+    }
     // ── An NPC talking (advice summary; next shadow, connections) ─────────
     else if (!encounterActive &&
         !genesisActive &&
         !wizardActive &&
         !evolutionActive &&
+        !namePromptActive &&
         npcTalkActive) {
       activeContent = KeyedSubtree(
         key: const ValueKey('npc_talk'),

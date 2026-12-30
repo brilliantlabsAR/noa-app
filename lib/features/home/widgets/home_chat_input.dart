@@ -8,6 +8,7 @@ import 'package:noa/core/constants/interaction_constants.dart';
 import 'package:noa/core/providers/glassless_mode_provider.dart';
 import 'package:noa/core/providers/page_controller_provider.dart';
 import 'package:noa/features/avatar/genesis/models/genesis_v3_models.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/bluetooth/providers/noa_session_readiness_provider.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/chat/widgets/noa_chat_input_bar.dart';
@@ -255,8 +256,10 @@ class _HomeChatInputState extends ConsumerState<HomeChatInput> {
       return;
     }
 
-    // Avatar evolution Q&A: answers go through the shared prompt input.
-    if (ref.read(evolutionNotifierProvider).isConversationActive) {
+    // Avatar evolution Q&A and the name prompt: answers go through the shared
+    // prompt input.
+    if (ref.read(evolutionNotifierProvider).isConversationActive ||
+        ref.read(namePromptNotifierProvider).isConversationActive) {
       _controller.clear();
       ref
           .read(overlayPromptInputProvider.notifier)
@@ -428,14 +431,22 @@ class _HomeChatInputState extends ConsumerState<HomeChatInput> {
     );
     final hideGenesisInput = isQuestionnaire && !genesisAnswerUiReady;
     // Evolution Q&A mirrors Genesis: field appears once the question typed.
-    final isEvolution = ref.watch(
-      evolutionNotifierProvider.select((e) => e.isConversationActive),
+    // The name prompt is the same avatar Q&A, so it shares these flags.
+    final isNamePrompt = ref.watch(
+      namePromptNotifierProvider.select((p) => p.isConversationActive),
     );
-    final evolutionPending = ref.watch(
-      evolutionNotifierProvider.select((e) => e.pendingCheck),
-    );
+    final isEvolution =
+        isNamePrompt ||
+        ref.watch(
+          evolutionNotifierProvider.select((e) => e.isConversationActive),
+        );
+    final evolutionPending = isNamePrompt
+        ? ref.watch(namePromptNotifierProvider.select((p) => p.pendingCheck))
+        : ref.watch(evolutionNotifierProvider.select((e) => e.pendingCheck));
     final evolutionAnswerUiReady = ref.watch(
-      overlayPromptInputProvider.select((p) => p.evolutionInputReady),
+      overlayPromptInputProvider.select(
+        (p) => isNamePrompt ? p.namePromptInputReady : p.evolutionInputReady,
+      ),
     );
     final hideEvolutionInput = isEvolution && !evolutionAnswerUiReady;
     final isEvolutionLocked =

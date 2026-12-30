@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:noa/features/avatar/embryo/hatching_state_provider.dart';
 import 'package:noa/features/avatar/growth_hud_state_provider.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/evolution/providers/evolution_notifier.dart';
 import 'package:noa/features/game/providers/encounter_controller.dart';
@@ -103,10 +104,14 @@ final shellChatInputLockProvider = Provider<bool>((ref) {
   if (showingQuestionnaire) {
     return false;
   }
-  // Evolution Q&A: [HomeChatInput] is the answer field, same as Genesis.
+  // Evolution Q&A and the name prompt: [HomeChatInput] is the answer field,
+  // same as Genesis.
   if (ref.watch(
-    evolutionNotifierProvider.select((s) => s.isConversationActive),
-  )) {
+        evolutionNotifierProvider.select((s) => s.isConversationActive),
+      ) ||
+      ref.watch(
+        namePromptNotifierProvider.select((s) => s.isConversationActive),
+      )) {
     return false;
   }
 
@@ -229,9 +234,13 @@ bool _shellLockFromWatches(Ref ref, {required bool includeGrowthHud}) {
     genesisQuestionnaireShowing: ref.watch(
       chatOverlayNotifierProvider.select((s) => s.showingQuestionnaire),
     ),
-    evolutionActive: ref.watch(
-      evolutionNotifierProvider.select((s) => s.isConversationActive),
-    ),
+    evolutionActive:
+        ref.watch(
+          evolutionNotifierProvider.select((s) => s.isConversationActive),
+        ) ||
+        ref.watch(
+          namePromptNotifierProvider.select((s) => s.isConversationActive),
+        ),
     cinematicShowing: ref.watch(
       chatOverlayNotifierProvider.select((s) => s.cinematicText != null),
     ),

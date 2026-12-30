@@ -13,6 +13,7 @@ import 'package:noa/core/utils/vas_capability.dart';
 import 'package:noa/core/constants/interaction_constants.dart';
 import 'package:noa/features/avatar/embryo/hatching_state_provider.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/evolution/providers/evolution_notifier.dart';
 import 'package:noa/features/game/providers/encounter_controller.dart';
 import 'package:noa/features/game/providers/play_hub_open_request_provider.dart';
@@ -196,9 +197,14 @@ class _GlobalPageHeaderState extends ConsumerState<GlobalPageHeader> {
         hatchingPhase == HatchingPhase.waitingForAvatar ||
         hatchingPhase == HatchingPhase.blasting ||
         hatchingPhase == HatchingPhase.revealingAvatar;
-    final evolutionActive = ref.watch(
+    final evolutionQaActive = ref.watch(
       evolutionNotifierProvider.select((s) => s.isConversationActive),
     );
+    final namePromptActive = ref.watch(
+      namePromptNotifierProvider.select((s) => s.isConversationActive),
+    );
+    // Evolution Q&A or the name prompt: the avatar asking, closable.
+    final evolutionActive = evolutionQaActive || namePromptActive;
     final npcTalkActive = ref.watch(npcTalkProvider.select((s) => s.isActive));
     // An NPC that speaks gets the speaker (mute) button; a shadow does not.
     final showMuteButton = ref.watch(
@@ -356,8 +362,12 @@ class _GlobalPageHeaderState extends ConsumerState<GlobalPageHeader> {
                     ref.read(challengeWizardProvider.notifier).dismiss();
                   }
                   // Evolution Q&A: close; pending question keeps its bubble.
-                  if (evolutionActive) {
+                  if (evolutionQaActive) {
                     ref.read(evolutionNotifierProvider.notifier).dismiss();
+                  }
+                  // Name prompt: close; it asks again next app run.
+                  if (namePromptActive) {
+                    ref.read(namePromptNotifierProvider.notifier).dismiss();
                   }
                   // An NPC talking: close (stops its voice).
                   if (npcTalkActive) {

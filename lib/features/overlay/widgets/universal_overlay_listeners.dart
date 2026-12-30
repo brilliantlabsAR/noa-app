@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/avatar/providers/conversing_avatar_halo_cache.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/evolution/providers/evolution_notifier.dart';
@@ -95,6 +96,24 @@ class UniversalOverlayListeners extends ConsumerWidget {
       },
     );
     ref.listen<bool>(evolutionNotifierProvider.select((s) => s.pendingCheck), (
+      wasPending,
+      isPending,
+    ) {
+      if (isPending && wasPending != true) {
+        ref.read(overlayPromptInputProvider.notifier).cancel();
+      }
+    });
+
+    // Name prompt: the same edges as the evolution Q&A.
+    ref.listen<bool>(
+      namePromptNotifierProvider.select((s) => s.isConversationActive),
+      (wasActive, isActive) {
+        if (wasActive == true && !isActive) {
+          ref.read(overlayPromptInputProvider.notifier).reset();
+        }
+      },
+    );
+    ref.listen<bool>(namePromptNotifierProvider.select((s) => s.pendingCheck), (
       wasPending,
       isPending,
     ) {
