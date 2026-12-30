@@ -699,6 +699,13 @@ mixin VasOperationsMixin on _$VoiceActivityService, VasStateMixin {
     bool preserveWwBuffer = false,
     bool force = false,
   }) {
+    // A live text step (Teleprompter, Live Captions) listens by itself and
+    // paused wake word / voice detection; the end of a Noa reply must not
+    // turn them back on mid-run. The step's own stop resumes with [force].
+    if (!force && _inferSuspended && ref.read(haloTextHoldProvider)) {
+      _log.info('[VAS] resumeInference skipped — live text step listening');
+      return;
+    }
     if (!_inferSuspended) {
       if (force) {
         scheduleCapturingListeningGuard(reason: 'resume_inference_force');
