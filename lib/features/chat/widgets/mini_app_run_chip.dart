@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:noa/core/router/route_constants.dart';
 import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
+import 'package:noa/features/chat/providers/mini_app_run_chip_provider.dart';
 import 'package:noa/features/chat/theme/chat_theme.dart';
 import 'package:noa/features/programs/providers/program_provider.dart';
 import 'package:noa/features/programs/providers/program_run_status_provider.dart';
@@ -20,46 +19,14 @@ import 'package:noa/features/programs/services/program_run_result.dart';
 class MiniAppRunChip extends ConsumerStatefulWidget {
   const MiniAppRunChip({super.key});
 
-  static const Duration lingerAfterEnd = Duration(seconds: 4);
+  /// Room the chat list leaves above the dock while the line shows.
+  static const double slotHeight = 48;
 
   @override
   ConsumerState<MiniAppRunChip> createState() => _MiniAppRunChipState();
 }
 
 class _MiniAppRunChipState extends ConsumerState<MiniAppRunChip> {
-  Timer? _hideTimer;
-
-  @override
-  void dispose() {
-    _hideTimer?.cancel();
-    super.dispose();
-  }
-
-  bool _visible(ProgramRunStatus? status) {
-    if (status == null) {
-      return false;
-    }
-    if (status.isActive) {
-      return true;
-    }
-    final finishedAt = status.finishedAt;
-    if (finishedAt == null) {
-      return false;
-    }
-    final left =
-        MiniAppRunChip.lingerAfterEnd - DateTime.now().difference(finishedAt);
-    if (left <= Duration.zero) {
-      return false;
-    }
-    _hideTimer?.cancel();
-    _hideTimer = Timer(left, () {
-      if (mounted) {
-        setState(() {});
-      }
-    });
-    return true;
-  }
-
   void _view(String programId) {
     HapticFeedback.lightImpact();
     ref.read(chatOverlayNotifierProvider.notifier).collapseOverlay();
@@ -70,7 +37,7 @@ class _MiniAppRunChipState extends ConsumerState<MiniAppRunChip> {
   @override
   Widget build(BuildContext context) {
     final status = ref.watch(programRunStatusProvider);
-    final visible = _visible(status);
+    final visible = status != null && ref.watch(miniAppRunChipVisibleProvider);
     final name = status == null
         ? ''
         : ref.watch(programByIdProvider(status.programId))?.name.trim() ?? '';
@@ -84,7 +51,7 @@ class _MiniAppRunChipState extends ConsumerState<MiniAppRunChip> {
       child: !visible
           ? const SizedBox(key: ValueKey('none'), width: double.infinity)
           : _Chip(
-              key: ValueKey('run-${status!.runId}'),
+              key: ValueKey('run-${status.runId}'),
               label: _label(status, name.isEmpty ? 'Mini app' : name),
               leading: _leading(status),
               onView: status.isActive || (status.result?.isFailure ?? false)
