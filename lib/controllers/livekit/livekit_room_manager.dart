@@ -998,6 +998,7 @@ mixin _LiveKitRoomManager on _$LiveKitController {
       }
 
       _log.info('[JOIN] Connected: ${_room!.connectionState.name}');
+      _rejoinPolicy.noteConnected();
 
       if (_voiceHoldPreservedForSoftRejoin) {
         _voiceHoldPreservedForSoftRejoin = false;
@@ -2670,9 +2671,15 @@ mixin _LiveKitRoomManager on _$LiveKitController {
       }
       return;
     }
+    var rejoinDelay = decision.delay;
     if (decision.action == LiveKitRejoinAction.rejoinWithFreshToken) {
-      // Room and agent dispatch are gone server-side — never reuse the token.
-      state = state.copyWith(connectionDetails: null);
+      if (droppedDuringConnect && _rejoinPolicy.takeConnectTokenReuse()) {
+        rejoinDelay = LiveKitRejoinPolicy.defaultDelay;
+        _log.info('[ROOM] Old room closed during connect — reusing the token');
+      } else {
+        // Room and agent dispatch are gone server-side — never reuse the token.
+        state = state.copyWith(connectionDetails: null);
+      }
     }
 
     // Auto-reconnect if BLE is still connected and this was an unexpected
@@ -2697,7 +2704,7 @@ mixin _LiveKitRoomManager on _$LiveKitController {
         _scheduleSoftRejoinAfterConnectLoad(
           reason: 'unexpected_drop',
           device: device,
-          delay: decision.delay,
+          delay: rejoinDelay,
         );
       }
     } else if (willGlasslessRejoin) {
@@ -2713,7 +2720,7 @@ mixin _LiveKitRoomManager on _$LiveKitController {
         );
         _scheduleGlasslessSoftRejoin(
           reason: 'unexpected_drop_phone',
-          delay: decision.delay,
+          delay: rejoinDelay,
         );
       }
     }

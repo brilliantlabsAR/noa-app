@@ -993,6 +993,14 @@ class StandbyCoordinator extends _$StandbyCoordinator {
   Future<void> onDeviceEnteredStandby({
     StandbyReason reason = StandbyReason.voiceIdle,
   }) async {
+    // Lua stops the speaker on standby entry. Without this the next reply is
+    // sent to a stopped speaker, because the phone still counts it as started.
+    // A confirm from before the last wake says nothing about the speaker now.
+    if (!_isStaleStandbyConfirm) {
+      ref
+          .read(deviceControllerProvider.notifier)
+          .markHaloSpeakerStoppedExternally();
+    }
     if (_chargingOwnsDevice) {
       return;
     }
@@ -1020,8 +1028,7 @@ class StandbyCoordinator extends _$StandbyCoordinator {
     }
 
     if (state.phase == StandbyCoordinatorPhase.idle) {
-      if (_postWakeSpeechIgnoreUntil != null &&
-          DateTime.now().isBefore(_postWakeSpeechIgnoreUntil!)) {
+      if (_isStaleStandbyConfirm) {
         _log.warning(
           '[Standby] Ignoring stale device standby confirm during post-wake window',
         );
@@ -1033,6 +1040,14 @@ class StandbyCoordinator extends _$StandbyCoordinator {
       );
       await _resyncPhoneToDeviceStandby(reason: reason);
     }
+  }
+
+  /// Awake again, and the confirm arrived within the post-wake window.
+  bool get _isStaleStandbyConfirm {
+    final until = _postWakeSpeechIgnoreUntil;
+    return state.phase == StandbyCoordinatorPhase.idle &&
+        until != null &&
+        DateTime.now().isBefore(until);
   }
 
   Future<void> _resyncPhoneToDeviceStandby({

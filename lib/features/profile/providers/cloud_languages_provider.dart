@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:noa/controllers/livekit_controller.dart';
+import 'package:noa/core/utils/vas_capability.dart';
 import 'package:noa/services/agent_rpc_client.dart';
 
 /// A language the cloud agent can both transcribe and speak.
@@ -68,7 +69,8 @@ final cloudLanguagesProvider = FutureProvider.autoDispose<List<CloudLanguage>>((
       (s) => s.roomStatus == RoomConnectionStatus.connected && s.agent != null,
     ),
   );
-  if (!agentReady) {
+  // Realtime assistants have no language methods to ask.
+  if (!agentReady || VasCapability.realtimeAgentSession) {
     return const [];
   }
   final rpc = ref.read(agentRpcClientProvider.notifier);

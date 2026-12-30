@@ -114,6 +114,10 @@ abstract final class AudioFocusRecovery {
         _log.fine('[AudioFocus] duck begin');
         return;
       }
+      if (LiveKitNativeAudioSession.isOwnFocusChange) {
+        _log.fine('[AudioFocus] interruption ignored — own focus change');
+        return;
+      }
       // Yield to other media — pause Noa and do NOT reclaim focus.
       // Resume only when the interruption ends or the user returns to Noa.
       _interrupted = true;

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noa/controllers/livekit/cloud_user_bubble_assembler.dart';
+import 'package:noa/controllers/livekit/utterance_assembler.dart';
 import 'package:noa/core/utils/vas_capability.dart';
 import 'package:noa/features/chat/models/chat_message.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
@@ -118,5 +119,31 @@ void main() {
     overlay.addCapturedSpeechTurn(speakerName: 'Person 1', text: 'Yes.');
     overlay.addCapturedSpeechTurn(speakerName: 'Person 2', text: 'Yes.');
     expect(rows(), ['user: Yes.', 'user: Yes.']);
+  });
+
+  test('Hybrid: punctuation that lands after commit is not a second row', () {
+    VasCapability.setRealtimeAgentSession(false);
+    int? lastId;
+    final utterances = UtteranceAssembler(
+      onUpdate: (u) {
+        assembler.onStreamUpdate(
+          cumulativeText: u.text,
+          isFinal: u.committed,
+          newBubble: u.id != lastId,
+        );
+        lastId = u.id;
+      },
+    );
+    utterances.onAgentStateChanged('listening');
+    utterances.onUserSegment('s1', 'What are you doing');
+    assembler.onHybridUserTurnCommitted();
+    utterances.onUserTurnCommitted();
+    utterances.onUserSegment('s1', 'What are you doing?');
+    utterances.onAgentTurnStarted();
+    streamReply(["I'm here"]);
+    expect(rows(), ['user: What are you doing', "noa: I'm here"]);
+
+    endReply("I'm here");
+    expect(rows(), ['user: What are you doing?', "noa: I'm here"]);
   });
 }

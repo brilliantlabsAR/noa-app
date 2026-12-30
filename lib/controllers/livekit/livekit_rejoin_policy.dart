@@ -160,6 +160,24 @@ class LiveKitRejoinPolicy {
     }
   }
 
+  bool _connectTokenReused = false;
+
+  /// The server deleted the room while we were still connecting to it: the
+  /// previous agent closing the same-named room. The token never opened a room
+  /// of its own, so its agent dispatch is unused and it can join again at once.
+  /// True once until [noteConnected], so repeated drops get a fresh token.
+  bool takeConnectTokenReuse() {
+    if (_connectTokenReused) {
+      return false;
+    }
+    _connectTokenReused = true;
+    return true;
+  }
+
+  void noteConnected() {
+    _connectTokenReused = false;
+  }
+
   /// Manual disconnect: the next kick starts over with a full retry budget.
   /// Not called on give-up — kicks age out of [duplicateIdentityWindow], so a
   /// quick manual retry that is kicked again stops at once.

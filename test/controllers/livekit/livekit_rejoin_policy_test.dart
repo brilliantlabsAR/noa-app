@@ -226,6 +226,14 @@ void main() {
     });
   });
 
+  test('a room closed during connect reuses its token once per connect', () {
+    final policy = LiveKitRejoinPolicy();
+    expect(policy.takeConnectTokenReuse(), isTrue);
+    expect(policy.takeConnectTokenReuse(), isFalse);
+    policy.noteConnected();
+    expect(policy.takeConnectTokenReuse(), isTrue);
+  });
+
   group('isLiveJoinClaim (orphan recovery leaves it alone)', () {
     final now = DateTime(2026, 11, 19, 0, 28, 10);
 
