@@ -36,6 +36,7 @@ import 'package:noa/controllers/display/halo_hud_coalesce.dart';
 import 'package:noa/controllers/display/halo_idle_chrome.dart';
 import 'package:noa/controllers/display/tx_hud_chrome.dart';
 import 'package:noa/features/bluetooth/providers/bluetooth_controller.dart';
+import 'package:noa/features/programs/simple/simple_execution_state_provider.dart';
 import 'package:noa/services/background_session_coordinator.dart';
 import 'package:noa/services/halo_charging_sleep.dart';
 import 'package:noa/services/halo_audio_tx_bridge.dart';

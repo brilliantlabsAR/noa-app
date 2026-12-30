@@ -291,8 +291,34 @@ mixin _DisplayCapturingMixin on _$DisplayController, _DisplayStateMixin {
           );
         }
 
+        // A step started by the waking tap (Teleprompter, Live Captions) may
+        // have taken Halo while Lua settled; switching layout now would
+        // wipe its screen.
+        if (ref.read(haloTextHoldProvider)) {
+          _log.info(
+            'restoreCapturingHintAfterStandbyWake: skip — Teleprompter owns '
+            'Halo',
+          );
+          return;
+        }
+
         _currentLayout = null;
         _currentKind = null;
+
+        // A MiniApp started from standby: its "App running" line went out
+        // before Halo woke to an empty screen. Show it again, not the idle
+        // hint.
+        final programLine = _programStatusLine;
+        if (programLine != null &&
+            ref.read(simpleExecutionStateNotifierProvider).isRunning) {
+          _log.info(
+            'restoreCapturingHintAfterStandbyWake: MiniApp running — '
+            'showing its status again',
+          );
+          await _sendPersistentTextImpl(programLine);
+          return;
+        }
+
         await _retryStandbyDisplayPush(() async {
           resetForNewSession();
           await _pushCapturingListeningHintOrDefer(
@@ -447,6 +473,7 @@ mixin _DisplayCapturingMixin on _$DisplayController, _DisplayStateMixin {
               '${InteractionConstants.miniAppRunningLabel}\n$trimmed',
             );
       _log.info('[Display] showProgramRunningStatus: "$line"');
+      _programStatusLine = line;
       await _sendPersistentTextImpl(line);
     }, priority: DisplayTransactionPriority.displacing);
   }

@@ -20,6 +20,10 @@ mixin _DisplayTextMixin on _$DisplayController, _DisplayStateMixin {
     if (words.isEmpty) {
       return;
     }
+    // Whisper often repeats the same text; it is already on the glass.
+    if (words == _lastHudText && _lastHudLayoutWrites == _layoutWrites) {
+      return;
+    }
     await _sendHudChromeImpl(
       HudChromeRequest(
         text: words,
@@ -312,6 +316,7 @@ mixin _DisplayTextMixin on _$DisplayController, _DisplayStateMixin {
         return;
       }
       _currentLayout = layout;
+      _layoutWrites++;
       _log.info("Set layout to ${layout.name}");
     } catch (e) {
       _log.warning("Failed to set layout: $e");
