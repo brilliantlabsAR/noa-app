@@ -21,6 +21,7 @@ import 'package:noa/features/programs/simple/components/node_models.dart';
 import 'package:noa/features/programs/simple/simple_graph.dart';
 import 'package:noa/features/programs/simple/simple_graph_provider.dart';
 import 'package:noa/features/programs/guided/widgets/guided_node_output_panel.dart';
+import 'package:noa/features/programs/guided/widgets/teleprompter_setup_section.dart';
 import 'package:noa/features/programs/guided/widgets/webhook_trigger_setup_section.dart';
 import 'package:noa/features/programs/services/program_run_preparer.dart';
 import 'package:noa/core/theme/app_colors.dart';
@@ -86,6 +87,10 @@ class _GuidedNodeDetailScreenState extends ConsumerState<GuidedNodeDetailScreen>
   /// Debounce ensureVisible until the keyboard finishes opening.
   Timer? _keyboardScrollTimer;
 
+  /// Teleprompter: the typed Text, for its live Halo preview without
+  /// rebuilding the form on every key.
+  late final ValueNotifier<String> _teleprompterText;
+
   @override
   void initState() {
     super.initState();
@@ -95,6 +100,9 @@ class _GuidedNodeDetailScreenState extends ConsumerState<GuidedNodeDetailScreen>
       rawConfig,
     );
     _labelController = TextEditingController(text: widget.node.label);
+    _teleprompterText = ValueNotifier(
+      _workingConfig[NodeFieldKeys.text]?.toString() ?? '',
+    );
     WidgetsBinding.instance.addObserver(this);
     FocusManager.instance.addListener(_onFocusChanged);
 
@@ -136,6 +144,7 @@ class _GuidedNodeDetailScreenState extends ConsumerState<GuidedNodeDetailScreen>
     FocusManager.instance.removeListener(_onFocusChanged);
     _formScrollController.dispose();
     _labelController.dispose();
+    _teleprompterText.dispose();
     super.dispose();
   }
 
@@ -187,6 +196,9 @@ class _GuidedNodeDetailScreenState extends ConsumerState<GuidedNodeDetailScreen>
   void _onFieldChanged(String field, dynamic value) {
     _workingConfig[field] = value;
     _hasChanges = true;
+    if (field == NodeFieldKeys.text) {
+      _teleprompterText.value = value?.toString() ?? '';
+    }
 
     const autoSlotsKey = GuidedEditorKeys.autoSlotsKey;
     final autoSlots = List<String>.from(
@@ -444,6 +456,13 @@ class _GuidedNodeDetailScreenState extends ConsumerState<GuidedNodeDetailScreen>
                             _workingConfig[NodeFieldKeys.webhookId]
                                 ?.toString() ??
                             '',
+                        onFieldChanged: _onFieldChanged,
+                      ),
+
+                    if (widget.node.type == NodeTypeIds.teleprompter)
+                      TeleprompterSetupSection(
+                        initialConfig: _workingConfig,
+                        typedText: _teleprompterText,
                         onFieldChanged: _onFieldChanged,
                       ),
 

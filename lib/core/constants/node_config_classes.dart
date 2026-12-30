@@ -1,4 +1,5 @@
 import 'package:noa/core/constants/node_enums.dart';
+import 'package:noa/core/constants/node_field_keys.dart';
 import 'package:noa/core/constants/node_config_values.dart';
 import 'package:noa/core/constants/node_type_ids.dart';
 
@@ -431,6 +432,53 @@ class PickFileNodeConfig extends NodeConfig {
   };
 }
 
+/// Configuration for Teleprompter nodes. The editor's Teleprompter section
+/// owns follow / wpm / fontSize / rows / endAction; the executor clamps them.
+class TeleprompterNodeConfig extends NodeConfig {
+  @override
+  List<String> get requiredFields => [];
+
+  @override
+  List<String> get optionalFields => [
+    NodeFieldKeys.text,
+    NodeFieldKeys.textInputPath,
+    NodeFieldKeys.follow,
+    NodeFieldKeys.wpm,
+    NodeFieldKeys.fontSize,
+    NodeFieldKeys.rows,
+    NodeFieldKeys.endAction,
+  ];
+
+  @override
+  Map<String, dynamic> get defaultValues => {
+    NodeFieldKeys.follow: TeleprompterMode.voice.value,
+    NodeFieldKeys.wpm: 140,
+    NodeFieldKeys.fontSize: 16,
+    NodeFieldKeys.rows: 4,
+    NodeFieldKeys.endAction: TeleprompterEnd.clear.value,
+  };
+
+  @override
+  Map<String, Type> get fieldTypes => {
+    NodeFieldKeys.text: String,
+    NodeFieldKeys.textInputPath: String,
+    NodeFieldKeys.follow: String,
+    NodeFieldKeys.wpm: int,
+    NodeFieldKeys.fontSize: int,
+    NodeFieldKeys.rows: int,
+    NodeFieldKeys.endAction: String,
+  };
+
+  @override
+  Map<String, List<ValidationConstraint>> get validationConstraints => {
+    NodeFieldKeys.follow: [EnumConstraint(TeleprompterMode.values)],
+    NodeFieldKeys.wpm: [RangeConstraint(min: 60, max: 240)],
+    NodeFieldKeys.fontSize: [RangeConstraint(min: 8, max: 32)],
+    NodeFieldKeys.rows: [RangeConstraint(min: 2, max: 8)],
+    NodeFieldKeys.endAction: [EnumConstraint(TeleprompterEnd.values)],
+  };
+}
+
 /// Configuration for AI image edit nodes
 class AiImageEditNodeConfig extends NodeConfig {
   @override
@@ -640,6 +688,7 @@ class NodeConfigRegistry {
     NodeTypeIds.aiTool: AiToolNodeConfig(),
     NodeTypeIds.saveFile: SaveFileNodeConfig(),
     NodeTypeIds.pickFile: PickFileNodeConfig(),
+    NodeTypeIds.teleprompter: TeleprompterNodeConfig(),
     NodeTypeIds.noaAi: NoaAiNodeConfig(),
     NodeTypeIds.aiImageEdit: AiImageEditNodeConfig(),
     NodeTypeIds.playMedia: PlayMediaNodeConfig(),

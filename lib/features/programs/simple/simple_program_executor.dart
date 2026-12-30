@@ -38,6 +38,7 @@ import 'package:noa/features/programs/notifications/miniapp_webhook_handler.dart
 import 'package:noa/features/programs/notifications/miniapp_webhook_received.dart';
 import 'package:noa/features/programs/providers/program_provider.dart';
 import 'package:noa/features/programs/providers/program_run_status_provider.dart';
+import 'package:noa/features/programs/services/teleprompter/teleprompter_session.dart';
 import 'package:noa/features/programs/services/halo_step_needs.dart';
 import 'package:noa/features/programs/services/program_run_reporter.dart';
 import 'package:noa/features/programs/utils/mini_app_http_guard.dart';
@@ -52,6 +53,8 @@ import 'package:noa/features/programs/utils/miniapp_cloud_audio_fallback.dart';
 import 'package:noa/features/programs/utils/node_execute_type.dart';
 import 'package:noa/features/programs/utils/transcribed_audio.dart';
 import 'package:noa/providers/quota_provider.dart';
+import 'package:noa/services/teleprompter/teleprompter_layout.dart';
+import 'package:noa/services/teleprompter/teleprompter_script.dart';
 import 'package:noa/services/node_exec_service.dart';
 import 'package:noa/services/stt_audio_service.dart';
 import 'package:noa/services/tts_audio_service.dart';
@@ -73,6 +76,7 @@ import 'utils/slot_ownership.dart';
 
 part 'program_executor/executor_context.dart';
 part 'program_executor/executor_failures.dart';
+part 'program_executor/executor_teleprompter.dart';
 part 'program_executor/executor_http.dart';
 part 'program_executor/executor_play_media.dart';
 part 'program_executor/executor_routing.dart';
@@ -1362,6 +1366,7 @@ class SimpleProgramExecutor {
 
       'saveFile': 'local-data',
       'pickFile': 'local-data',
+      'teleprompter': 'local-device',
 
       // Local network / integrations
       'httpApi': 'local-network',

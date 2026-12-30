@@ -331,6 +331,47 @@ class NodeDisplayRegistry {
       hardwareReq: NodeHardwareReq.deviceRequired,
       bestPlacedAfter: 'First step — capture a photo from Halo.',
     ),
+    NodeTypeIds.teleprompter: NodeDisplayInfo(
+      idName: NodeTypeIds.teleprompter,
+      displayName: 'Teleprompter',
+      description:
+          'Your speech, script, song lyrics or steps on Halo. Each word '
+          'lights up as you read or sing it, or the text scrolls at your '
+          'pace, or moves a line per Halo button press. Press the button for '
+          'the next line, hold it to finish. Ends at the last word, or by '
+          'itself after a minute with no reading. Listens by itself: no '
+          'Record Audio or Transcribe step needed.',
+      icon: Icons.subject_rounded,
+      accentColor: Color(0xFFFF9800),
+      category: NodeCategory.device,
+      tags: [
+        'teleprompter',
+        'script',
+        'speech',
+        'lyrics',
+        'karaoke',
+        'sing',
+        'read',
+        'reading',
+        'practice',
+        'recipe',
+        'steps',
+        'follow',
+        'scroll',
+      ],
+      outputKeys: [
+        NodeOutputKeys.transcript,
+        NodeOutputKeys.wordsRead,
+        NodeOutputKeys.totalWords,
+        NodeOutputKeys.completed,
+        NodeOutputKeys.durationMs,
+        NodeOutputKeys.wpm,
+      ],
+      primaryOutputKey: NodeOutputKeys.transcript,
+      hardwareReq: NodeHardwareReq.haloOrPhone,
+      bestPlacedAfter:
+          'Ask Noa (writes the text) or Pick File (your script or lyrics).',
+    ),
     'imu': NodeDisplayInfo(
       idName: 'imu',
       displayName: 'Motion Sensor',

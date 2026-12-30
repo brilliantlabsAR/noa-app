@@ -197,6 +197,63 @@ abstract final class GuidedUiStrings {
   static const String cloudSpeechFailed =
       'Cloud speech failed. Check your connection and try again.';
 
+  static const String teleprompterNoText =
+      'Teleprompter has no text. Type it, or pick a step that makes text.';
+
+  // ── Teleprompter ───────────────────────────────────────────────────────────
+
+  static const String teleprompterMovesWith = 'Moves with';
+  static const String teleprompterVoice = 'Voice';
+  static const String teleprompterPace = 'Pace';
+  static const String teleprompterButton = 'Button';
+  static const String teleprompterVoiceHint =
+      'Each word lights up as you read or sing it (speech stays on your '
+      'phone). Halo button: press to skip a line, hold to finish.';
+  static const String teleprompterPaceHint =
+      'Scrolls by itself at the speed below. Halo button: press to pause or '
+      'resume, hold to finish.';
+  static const String teleprompterButtonHint =
+      'Halo button: press for the next line, hold to finish.';
+  static const String teleprompterAutoClose =
+      'Ends at the last word, or by itself after a minute with no reading '
+      '(no press in Button mode, or paused). Run it when you are ready.';
+  static const String teleprompterNoVoice =
+      'This phone cannot follow your voice, so it scrolls at the speed below.';
+  static String teleprompterStartSpeed(int wpm) =>
+      'Starting speed · $wpm words a minute';
+  static String teleprompterSpeed(int wpm) => 'Speed · $wpm words a minute';
+  static const String teleprompterTextSize = 'Text size';
+  static String teleprompterLines(int rows) => 'Lines on screen · $rows';
+  static String teleprompterPerLine(int cols) =>
+      'About $cols letters fit on a line';
+  static const String teleprompterTry = 'Try on glasses';
+  static const String teleprompterTrying = 'Showing on glasses…';
+  static const String teleprompterConnectToTry = 'Connect Halo to try it';
+  static const String teleprompterKeep = 'Keep the text on Halo at the end';
+  static const String teleprompterLiveLabel = 'Teleprompter text';
+  static const String teleprompterButtonsHelp =
+      'Halo button: press for the next line (pause in Pace), hold to finish.';
+  static String teleprompterClosingIn(int seconds) =>
+      'No reading for a while. Closing in $seconds s.';
+  static const String teleprompterKeepGoing = 'Keep going';
+  static String teleprompterCut(int words) =>
+      'Long text: showing the first $words words.';
+  static String teleprompterNoVoiceRun(int wpm) =>
+      'This phone cannot follow your voice, so it scrolls at $wpm words a '
+      'minute.';
+  static String teleprompterModelNotReady(int wpm) =>
+      'The speech model is still getting ready, so it scrolls at $wpm words '
+      'a minute.';
+  static const String teleprompterOnHalo = 'Also on your glasses.';
+  static const String teleprompterOnPhone =
+      'Showing here because Halo is not connected.';
+  static const String teleprompterNextLine = 'Next line';
+  static const String teleprompterPause = 'Pause';
+  static const String teleprompterResume = 'Resume';
+  static const String teleprompterFinish = 'Finish';
+  static const String teleprompterSample =
+      'Your words show here. The blue word follows you as you read, and the '
+      'lines move up as you go.';
   static const String ttsSkippedPhoneCall =
       'Voice is in use by a phone call — program TTS skipped.';
 

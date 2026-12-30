@@ -255,6 +255,39 @@ enum PickFileKind {
   final String value;
 }
 
+/// How a Teleprompter step moves through its text.
+enum TeleprompterMode {
+  /// On-device speech recognition follows the reader's voice.
+  voice('voice'),
+
+  /// Scrolls by itself at a set words-per-minute.
+  pace('pace'),
+
+  /// One line per Halo button press.
+  tap('tap');
+
+  const TeleprompterMode(this.value);
+  final String value;
+
+  static TeleprompterMode fromValue(Object? value) {
+    for (final mode in values) {
+      if (mode.value == value) {
+        return mode;
+      }
+    }
+    return voice;
+  }
+}
+
+/// What a Teleprompter step leaves on Halo when the text ends.
+enum TeleprompterEnd {
+  clear('clear'),
+  keep('keep');
+
+  const TeleprompterEnd(this.value);
+  final String value;
+}
+
 enum FileFormat {
   bytes('bytes'),
   jpeg('jpeg'),

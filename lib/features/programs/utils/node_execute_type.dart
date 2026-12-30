@@ -24,7 +24,8 @@ abstract final class NodeExecuteType {
     }
     return t == NodeTypeIds.noaAi ||
         t == NodeTypeIds.stt ||
-        t == NodeTypeIds.caption;
+        t == NodeTypeIds.caption ||
+        t == NodeTypeIds.teleprompter;
   }
 
   static bool _picksText(Map<String, dynamic>? config) =>

@@ -87,6 +87,7 @@ Checked against `NodeTypeIds.all`, `NodeDisplayRegistry.nodes` and
 | `playMedia` | View Media | Shows photos, plays audio or shows text from earlier steps on the phone. | No | Phone |
 | `saveFile` | Save to Device | Writes a temp file and opens the system share sheet. | No | Phone |
 | `pickFile` | Pick File | Asks the user to pick an image or a text file on every run (`fileKind`). | No | Phone |
+| `teleprompter` | Teleprompter | Text (typed or `textInputPath`) on Halo, layout 7 via flags 0x58/0x59. `follow` `voice` (Silero + streaming Whisper on the phone, falls back to `pace` without on-device speech), `pace` (`wpm` 60-240) or `tap`. `fontSize` 8/16/24/32, `rows` clamped per size, `endAction` `clear`/`keep`. Halo button while it runs: press = next line (pause in pace), hold = finish. Ends at the last word, on finish/Stop, or after 60 s with no activity (15 s countdown in the run popup). Holds standby and the HUD restores off. Outputs `transcript`, `wordsRead`, `totalWords`, `completed`, `durationMs`, `wpm`. Max 600 words. | No (run popup in Phone mode) | Phone + Halo (`TeleprompterSession`) |
 | `aiText`, `aiTranslate`, `aiTool` | Legacy | Folded into `noaAi` (`CaseNormalize.consolidatedCloudAiTypes`). | No | Server |
 | `aiImage` | Legacy | Folded into `aiImageEdit`. | No | Server |
 | `transcribe` | Legacy alias | Mapped to `stt` (`CaseNormalize.legacyTypeAliases`). | No | As `stt` |

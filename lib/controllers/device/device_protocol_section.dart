@@ -513,6 +513,20 @@ mixin DeviceControllerProtocolOps on DeviceControllerAudioOps {
   Future<void> _handleClicks(ClickType type) async {
     try {
       _log.info("Click detected: ${type.name}");
+      // A running Teleprompter step owns the button: next line or pause on a
+      // press, finish on a long press.
+      if (ref.read(teleprompterActiveProvider)) {
+        if (type == ClickType.single || type == ClickType.long) {
+          ref
+              .read(teleprompterControlProvider)
+              .add(
+                type == ClickType.long
+                    ? TeleprompterControl.longPress
+                    : TeleprompterControl.press,
+              );
+          return;
+        }
+      }
       if (type == ClickType.single) {
         await _toggleAssistantAudio();
       } else if (type == ClickType.long) {

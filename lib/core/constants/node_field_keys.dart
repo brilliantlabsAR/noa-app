@@ -36,6 +36,13 @@ class NodeFieldKeys {
   // Device — IMU
   static const String imuAction = 'imuAction';
 
+  // Teleprompter
+  static const String follow = 'follow';
+  static const String wpm = 'wpm';
+  static const String fontSize = 'fontSize';
+  static const String rows = 'rows';
+  static const String endAction = 'endAction';
+
   // HTTP
   static const String method = 'method';
   static const String url = 'url';

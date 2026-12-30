@@ -22,6 +22,7 @@ const backendProgramNodeTypes = [
   'saveFile',
   'transcribe',
   'pickFile',
+  'teleprompter',
 ];
 
 void main() {

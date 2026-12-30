@@ -38,6 +38,13 @@ class NodeOutputKeys {
   static const String mergedResult = 'mergedResult';
   static const String savedPath = 'savedPath';
 
+  // ── Teleprompter ──────────────────────────────────────────────────────────
+  static const String wordsRead = 'wordsRead';
+  static const String totalWords = 'totalWords';
+  static const String completed = 'completed';
+  static const String durationMs = 'durationMs';
+  static const String wpm = 'wpm';
+
   // ── Pick File ─────────────────────────────────────────────────────────────
   static const String fileText = 'fileText';
   static const String fileName = 'fileName';

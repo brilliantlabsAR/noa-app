@@ -80,6 +80,10 @@ class NodeTypeIds {
   /// Phone file picker (image or .txt / .md), picked on every run.
   static const String pickFile = 'pickFile';
 
+  /// Text on Halo that follows the user's voice, a steady pace or the Halo
+  /// button. Owns its own mic and on-device speech-to-text.
+  static const String teleprompter = 'teleprompter';
+
   /// Primary cloud AI nodes — user-facing; legacy types fold into these.
   static const List<String> primaryCloudAi = [noaAi, aiImageEdit];
 
@@ -109,5 +113,6 @@ class NodeTypeIds {
     saveFile,
     transcribe,
     pickFile,
+    teleprompter,
   ];
 }

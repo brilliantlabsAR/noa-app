@@ -338,6 +338,7 @@ extension on SimpleProgramExecutor {
             }
           }
           if (node.type == NodeTypeIds.tts ||
+              node.type == NodeTypeIds.teleprompter ||
               node.type == LegacyNodeTypeIds.textToSpeech) {
             if (mayFill(NodeFieldKeys.textInputPath)) {
               newConfig[NodeFieldKeys.textInputPath] = autoKey;

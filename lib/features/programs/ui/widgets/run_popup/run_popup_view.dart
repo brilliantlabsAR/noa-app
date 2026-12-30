@@ -195,6 +195,9 @@ String? _activityFor(SimpleNode node) {
   if (node.type == NodeTypeIds.stt) {
     return 'Transcribing…';
   }
+  if (node.type == NodeTypeIds.teleprompter) {
+    return 'Teleprompter on…';
+  }
   if (node.type == NodeTypeIds.caption) {
     return 'Describing…';
   }
