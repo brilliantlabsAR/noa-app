@@ -411,6 +411,25 @@ class VisionLanguageService extends _$VisionLanguageService {
     }
   }
 
+  /// Completes once no caption owns the NPU (a cancelled one has parked its
+  /// engines), or after [timeout]. Opening a Whisper stream while the VLM
+  /// engines unload froze the Dart event loop for 24 s on an iPhone 13.
+  Future<void> whenIdle({Duration timeout = const Duration(seconds: 5)}) async {
+    if (!_processing) {
+      return;
+    }
+    final started = DateTime.now();
+    final end = started.add(timeout);
+    while (_processing && DateTime.now().isBefore(end)) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    _log.info(
+      '[VLM] whenIdle waited '
+      '${DateTime.now().difference(started).inMilliseconds}ms '
+      '(idle=${!_processing})',
+    );
+  }
+
   /// The Gemma embedding window: no caption running, no caption that could
   /// run now, and voice not blocking embeds.
   ///
