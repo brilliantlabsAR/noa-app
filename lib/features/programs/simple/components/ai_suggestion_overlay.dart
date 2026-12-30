@@ -5,6 +5,7 @@ import 'package:noa/features/programs/simple/simple_graph_provider.dart';
 import 'package:noa/features/programs/simple/theme/simple_program_theme.dart';
 import 'package:noa/features/programs/theme/program_theme.dart';
 import 'package:noa/widgets/local_notification_overlay.dart';
+import 'package:noa/widgets/candy/candy.dart';
 
 /// Simple priority levels for UI display purposes
 enum SuggestionPriority { low, normal, high, urgent }
@@ -912,12 +913,13 @@ class _RegeneratePromptDialogState extends State<RegeneratePromptDialog> {
                 enabled: !_isLoading,
                 maxLength: _maxLength,
                 maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Custom Instructions',
-                  hintText: 'e.g., "Make it more efficient", "Add error handling", "Use a different approach"...',
-                  helperText: 'Describe what you want to change or improve',
-                  border: OutlineInputBorder(),
-                  alignLabelWithHint: true,
+                decoration: CandyStyle.decorate(
+                  const InputDecoration(
+                    labelText: 'Custom Instructions',
+                    hintText: 'e.g., "Make it more efficient", "Add error handling", "Use a different approach"...',
+                    helperText: 'Describe what you want to change or improve',
+                    alignLabelWithHint: true,
+                  ),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {

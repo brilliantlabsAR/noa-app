@@ -17,7 +17,6 @@ import 'package:noa/features/programs/providers/program_provider.dart';
 import 'package:noa/widgets/components/base_button.dart';
 import 'package:noa/widgets/components/base_input.dart';
 import 'package:noa/core/theme/app_colors.dart';
-import 'package:noa/core/theme/app_typography.dart';
 
 /// The new app, plus the Quick answers when it was made in Quick mode.
 class ProgramCreationResult {
@@ -340,15 +339,8 @@ class _ProgramCreationModalState extends ConsumerState<ProgramCreationModal> {
                 Icons.label_outline,
                 color: AppColors.textSecondary(context),
               ),
-              backgroundColor: ProgramTheme.editorFieldBackground(context),
-              borderColor: _nameError != null
-                  ? Colors.redAccent
-                  : AppColors.primary.withValues(alpha: 0.4),
-              focusedBorderColor: _nameError != null
-                  ? Colors.redAccent
-                  : AppColors.primary,
+              errorText: _nameError,
             ).retro(RetroAnimationStyle.fadePixel, delay: 100.ms),
-            if (_nameError != null) _buildFieldError(_nameError!),
             const SizedBox(height: 20),
             BaseInput(
               controller: _descriptionController,
@@ -359,15 +351,8 @@ class _ProgramCreationModalState extends ConsumerState<ProgramCreationModal> {
                 color: AppColors.textSecondary(context),
               ),
               maxLines: 1,
-              backgroundColor: ProgramTheme.editorFieldBackground(context),
-              borderColor: _descriptionError != null
-                  ? Colors.redAccent
-                  : AppColors.primary.withValues(alpha: 0.4),
-              focusedBorderColor: _descriptionError != null
-                  ? Colors.redAccent
-                  : AppColors.primary,
+              errorText: _descriptionError,
             ).retro(RetroAnimationStyle.fadePixel, delay: 200.ms),
-            if (_descriptionError != null) _buildFieldError(_descriptionError!),
             const SizedBox(height: 24),
             _buildColorPicker(),
           ],
@@ -377,23 +362,6 @@ class _ProgramCreationModalState extends ConsumerState<ProgramCreationModal> {
   }
 
   /// Red line under a field, shared by name and description.
-  Widget _buildFieldError(String message) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 6, left: 4),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          message,
-          style: AppTypography.body(context, fontSize: 11).copyWith(
-            fontFamily: 'Courier',
-            fontWeight: FontWeight.bold,
-            color: Colors.redAccent,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildColorPicker() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

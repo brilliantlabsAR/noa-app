@@ -5,6 +5,7 @@ import 'package:noa/features/programs/constants/guided_ui_strings.dart';
 import 'package:noa/core/theme/app_text_styles.dart';
 import 'package:noa/features/programs/theme/program_theme.dart';
 import 'package:noa/features/programs/simple/components/node_models.dart';
+import 'package:noa/widgets/candy/candy.dart';
 
 /// Right-side slide-in panel for adding nodes to the canvas.
 ///
@@ -162,30 +163,26 @@ class _GuidedNodePanelState extends State<GuidedNodePanel>
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
       child: TextField(
         controller: _searchController,
-        decoration: InputDecoration(
-          hintText: GuidedUiStrings.searchStepsHint,
-          hintStyle: AppTextStyles.hint(context, fontSize: 13),
-          prefixIcon: const Icon(Icons.search_rounded, size: 18),
-          suffixIcon: _searchQuery.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear_rounded, size: 16),
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() => _searchQuery = '');
-                  },
-                )
-              : null,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide.none,
+        decoration: CandyStyle.decorate(
+          InputDecoration(
+            hintText: GuidedUiStrings.searchStepsHint,
+            hintStyle: AppTextStyles.hint(context, fontSize: 13),
+            prefixIcon: const Icon(Icons.search_rounded, size: 18),
+            suffixIcon: _searchQuery.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear_rounded, size: 16),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _searchQuery = '');
+                    },
+                  )
+                : null,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+            isDense: true,
           ),
-          filled: true,
-          fillColor: ProgramTheme.editorSearchFill(context),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
-          ),
-          isDense: true,
         ),
         style: AppTextStyles.input(context, fontSize: 13),
         onChanged: (v) => setState(() => _searchQuery = v),

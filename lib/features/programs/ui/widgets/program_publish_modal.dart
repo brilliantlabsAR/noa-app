@@ -481,11 +481,6 @@ class _ProgramPublishModalState extends ConsumerState<ProgramPublishModal> {
                             labelStyle: ProgramTheme.sheetSubtitle(context),
                             style: ProgramTheme.metaValue(context),
                             hintStyle: ProgramTheme.sheetSubtitle(context),
-                            backgroundColor: ProgramTheme.insetSurface(context),
-                            borderColor: AppColors.primary.withValues(
-                              alpha: 0.3,
-                            ),
-                            focusedBorderColor: AppColors.primary,
                             enabled: !isPublished && !_isReviewPending,
                             validator: (value) {
                               if (value == null || value.trim().isEmpty) {
@@ -514,11 +509,6 @@ class _ProgramPublishModalState extends ConsumerState<ProgramPublishModal> {
                             labelStyle: ProgramTheme.sheetSubtitle(context),
                             style: ProgramTheme.metaValue(context),
                             hintStyle: ProgramTheme.sheetSubtitle(context),
-                            backgroundColor: ProgramTheme.insetSurface(context),
-                            borderColor: AppColors.primary.withValues(
-                              alpha: 0.3,
-                            ),
-                            focusedBorderColor: AppColors.primary,
                             enabled: !isPublished && !_isReviewPending,
                             validator: (value) {
                               if (value == null || value.trim().isEmpty) {
@@ -545,13 +535,6 @@ class _ProgramPublishModalState extends ConsumerState<ProgramPublishModal> {
                               enabled: !_isReviewPending,
                               labelStyle: ProgramTheme.sheetSubtitle(context),
                               style: ProgramTheme.metaValue(context),
-                              backgroundColor: ProgramTheme.insetSurface(
-                                context,
-                              ),
-                              borderColor: AppColors.primary.withValues(
-                                alpha: 0.3,
-                              ),
-                              focusedBorderColor: AppColors.primary,
                             ),
                             const SizedBox(height: 16),
                           ],
@@ -571,15 +554,6 @@ class _ProgramPublishModalState extends ConsumerState<ProgramPublishModal> {
                               labelStyle: ProgramTheme.sheetSubtitle(context),
                               style: ProgramTheme.metaValue(context),
                               hintStyle: ProgramTheme.sheetSubtitle(context),
-                              backgroundColor: ProgramTheme.insetSurface(
-                                context,
-                              ),
-                              borderColor: _versionError != null
-                                  ? Colors.redAccent.withValues(alpha: 0.5)
-                                  : AppColors.primary.withValues(alpha: 0.3),
-                              focusedBorderColor: _versionError != null
-                                  ? Colors.redAccent
-                                  : AppColors.primary,
                             ).retro(
                               RetroAnimationStyle.fadePixel,
                               duration: 300.ms,
