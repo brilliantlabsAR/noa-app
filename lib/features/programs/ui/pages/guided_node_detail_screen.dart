@@ -26,6 +26,7 @@ import 'package:noa/features/programs/services/program_run_preparer.dart';
 import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/core/theme/app_typography.dart';
 import 'package:noa/features/programs/theme/program_theme.dart';
+import 'package:noa/widgets/candy/candy.dart';
 
 final _log = Logger('GuidedNodeDetailScreen');
 
@@ -693,15 +694,16 @@ class _StepNameSectionState extends ConsumerState<_StepNameSection> {
               context,
               fontSize: 13,
             ).copyWith(fontWeight: FontWeight.w400),
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              hintText: GuidedUiStrings.stepNameHint,
-              hintStyle: AppTextStyles.hint(context, fontSize: 12),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
+            decoration: CandyStyle.decorate(
+              InputDecoration(
+                hintText: GuidedUiStrings.stepNameHint,
+                hintStyle: AppTextStyles.hint(context, fontSize: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                prefixIcon: const Icon(Icons.label_outline_rounded, size: 18),
               ),
-              prefixIcon: const Icon(Icons.label_outline_rounded, size: 18),
             ),
             onChanged: (val) {
               widget.onLabelChanged();

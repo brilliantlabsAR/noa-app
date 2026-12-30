@@ -13,6 +13,7 @@ import 'package:noa/features/programs/constants/guided_ui_strings.dart';
 import 'package:noa/features/programs/guided/widgets/guided_upstream_run_prompt.dart';
 import 'package:noa/features/programs/simple/theme/simple_program_theme.dart';
 import 'package:noa/features/programs/theme/program_theme.dart';
+import 'package:noa/widgets/candy/candy.dart';
 
 /// What type of data a field accepts.
 /// Used to filter the context-variable picker to only show compatible values.
@@ -335,23 +336,24 @@ class _ContextSlotDropdownState extends ConsumerState<ContextSlotDropdown> {
             compact: true,
           ),
           InputDecorator(
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.bolt_rounded, size: 18),
-              contentPadding: _slotContentPadding,
-              suffixIcon: hasValue && widget.onClear != null
-                  ? GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        setState(() => _localValue = '');
-                        widget.onClear!();
-                      },
-                      child: const Tooltip(
-                        message: 'Clear',
-                        child: Icon(Icons.close_rounded, size: 18),
-                      ),
-                    )
-                  : null,
+            decoration: CandyStyle.decorate(
+              InputDecoration(
+                prefixIcon: const Icon(Icons.bolt_rounded, size: 18),
+                contentPadding: _slotContentPadding,
+                suffixIcon: hasValue && widget.onClear != null
+                    ? GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          setState(() => _localValue = '');
+                          widget.onClear!();
+                        },
+                        child: const Tooltip(
+                          message: 'Clear',
+                          child: Icon(Icons.close_rounded, size: 18),
+                        ),
+                      )
+                    : null,
+              ),
             ),
             isEmpty: !hasValue,
             child: Text(
@@ -374,23 +376,24 @@ class _ContextSlotDropdownState extends ConsumerState<ContextSlotDropdown> {
         hasValue && options.any((o) => o.template == _localValue);
     if (hasValue && !valueInOptions) {
       return InputDecorator(
-        decoration: InputDecoration(
-          border: const OutlineInputBorder(),
-          prefixIcon: const Icon(Icons.bolt_rounded, size: 18),
-          contentPadding: _slotContentPadding,
-          suffixIcon: widget.onClear != null
-              ? GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    setState(() => _localValue = '');
-                    widget.onClear!();
-                  },
-                  child: const Tooltip(
-                    message: 'Clear',
-                    child: Icon(Icons.close_rounded, size: 18),
-                  ),
-                )
-              : null,
+        decoration: CandyStyle.decorate(
+          InputDecoration(
+            prefixIcon: const Icon(Icons.bolt_rounded, size: 18),
+            contentPadding: _slotContentPadding,
+            suffixIcon: widget.onClear != null
+                ? GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      setState(() => _localValue = '');
+                      widget.onClear!();
+                    },
+                    child: const Tooltip(
+                      message: 'Clear',
+                      child: Icon(Icons.close_rounded, size: 18),
+                    ),
+                  )
+                : null,
+          ),
         ),
         isEmpty: false,
         child: Tooltip(
@@ -415,19 +418,20 @@ class _ContextSlotDropdownState extends ConsumerState<ContextSlotDropdown> {
           compact: true,
         ),
         InputDecorator(
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            suffixIcon: hasValue && widget.onClear != null
-                ? IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                    onPressed: () {
-                      setState(() => _localValue = '');
-                      widget.onClear!();
-                    },
-                    tooltip: 'Clear',
-                  )
-                : null,
-            contentPadding: _slotContentPadding,
+          decoration: CandyStyle.decorate(
+            InputDecoration(
+              suffixIcon: hasValue && widget.onClear != null
+                  ? IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      onPressed: () {
+                        setState(() => _localValue = '');
+                        widget.onClear!();
+                      },
+                      tooltip: 'Clear',
+                    )
+                  : null,
+              contentPadding: _slotContentPadding,
+            ),
           ),
           isEmpty: !hasValue,
           child: DropdownButtonHideUnderline(

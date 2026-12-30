@@ -5,6 +5,7 @@ import 'package:noa/core/constants/program_constants.dart';
 import 'package:noa/features/programs/constants/guided_editor_keys.dart';
 import 'package:noa/core/theme/app_text_styles.dart';
 import 'package:noa/features/programs/guided/services/node_validation_service.dart';
+import 'package:noa/features/programs/guided/widgets/step_uses_lines.dart';
 import 'package:noa/features/programs/simple/components/node_models.dart';
 import 'package:noa/features/programs/simple/simple_graph.dart';
 
@@ -25,6 +26,9 @@ enum GuidedNodeState {
 
 class GuidedNodeCard extends StatelessWidget {
   final SimpleNode node;
+
+  /// What this step takes from earlier steps; empty shows the name only.
+  final List<StepUse> uses;
   final GuidedNodeState nodeState;
   final bool isDirty;
   final bool isPreflightHighlighted;
@@ -39,6 +43,7 @@ class GuidedNodeCard extends StatelessWidget {
     required this.isDirty,
     required this.onTap,
     required this.onLongPress,
+    this.uses = const [],
     this.isPreflightHighlighted = false,
     this.onErrorTap,
   });
@@ -128,11 +133,20 @@ class GuidedNodeCard extends StatelessWidget {
 
                   // ── Label ────────────────────────────────────────────────
                   Expanded(
-                    child: Text(
-                      label,
-                      style: AppTextStyles.emphasis(context),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: AppTextStyles.emphasis(context),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (uses.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          StepUsesLines(uses: uses),
+                        ],
+                      ],
                     ),
                   ),
                 ],
@@ -176,11 +190,8 @@ class GuidedNodeCard extends StatelessWidget {
     );
   }
 
-  Color _iconBgColor() => stateColor(nodeState);
-
-  /// Icon colour for a step in [state]; shared with the Flow view.
-  static Color stateColor(GuidedNodeState state) {
-    return switch (state) {
+  Color _iconBgColor() {
+    return switch (nodeState) {
       GuidedNodeState.valid => _kValidColor,
       GuidedNodeState.invalid => _kInvalidColor,
       GuidedNodeState.executing => _kExecutingColor,

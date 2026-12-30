@@ -21,6 +21,8 @@ import '../simple_graph.dart';
 import 'context_var_picker_button.dart';
 import 'node_validator.dart';
 
+import 'package:noa/widgets/candy/candy.dart';
+
 /// Callback type for field value changes
 typedef FieldChangeCallback = void Function(String fieldName, dynamic value);
 
@@ -74,23 +76,13 @@ class NodeFieldBuilder extends ConsumerWidget {
     String? hintText,
     Widget? suffixIcon,
   }) {
-    return InputDecoration(
-      border: const OutlineInputBorder(),
-      enabledBorder: OutlineInputBorder(
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
-        ),
+    return CandyStyle.decorate(
+      InputDecoration(
+        contentPadding: _fieldContentPadding,
+        hintText: hintText,
+        hintStyle: _hintTextStyle(context),
+        suffixIcon: suffixIcon,
       ),
-      focusedBorder: OutlineInputBorder(
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.primary,
-          width: 1.5,
-        ),
-      ),
-      contentPadding: _fieldContentPadding,
-      hintText: hintText,
-      hintStyle: _hintTextStyle(context),
-      suffixIcon: suffixIcon,
     );
   }
 
@@ -889,11 +881,12 @@ class NodeFieldBuilder extends ConsumerWidget {
       maxLines: 12,
       keyboardType: TextInputType.multiline,
       textInputAction: TextInputAction.newline,
-      decoration: InputDecoration(
-        border: const OutlineInputBorder(),
-        hintText: 'Enter ${NodeFieldBuilder._fieldHint(fieldName)}\u2026',
-        hintStyle: _hintTextStyle(context),
-        alignLabelWithHint: true,
+      decoration: CandyStyle.decorate(
+        InputDecoration(
+          hintText: 'Enter ${NodeFieldBuilder._fieldHint(fieldName)}\u2026',
+          hintStyle: _hintTextStyle(context),
+          alignLabelWithHint: true,
+        ),
       ),
       onChanged: autoSave ? (value) => onFieldChanged(fieldName, value) : null,
       onSubmitted: (value) => onFieldChanged(fieldName, value),
@@ -1118,14 +1111,15 @@ class NodeFieldBuilder extends ConsumerWidget {
       children: [
         TextField(
           controller: controller,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 14,
+          decoration: CandyStyle.decorate(
+            InputDecoration(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 14,
+              ),
+              hintText: '{"key": "value"}',
+              suffixIcon: _suffixValidator(fieldName, currentValue),
             ),
-            hintText: '{"key": "value"}',
-            suffixIcon: _suffixValidator(fieldName, currentValue),
           ),
           maxLines: 4,
           style: SimpleProgramTheme.monospaceField(context),
@@ -1165,14 +1159,15 @@ class NodeFieldBuilder extends ConsumerWidget {
       children: [
         TextField(
           controller: controller,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 14,
+          decoration: CandyStyle.decorate(
+            InputDecoration(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 14,
+              ),
+              hintText: '["item1", "item2"]',
+              suffixIcon: _suffixValidator(fieldName, currentValue),
             ),
-            hintText: '["item1", "item2"]',
-            suffixIcon: _suffixValidator(fieldName, currentValue),
           ),
           maxLines: 4,
           style: SimpleProgramTheme.monospaceField(context),
@@ -1703,18 +1698,19 @@ class _TemplateAwareTextFieldState
                   fontSize: 13,
                 ).copyWith(fontWeight: FontWeight.w400, height: 1.35)
               : null,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            hintText:
-                widget.hintOverride ??
-                'Enter ${NodeFieldBuilder._fieldHint(widget.fieldName)}\u2026',
-            hintStyle: widget.compactTypography
-                ? AppTextStyles.hint(context, fontSize: 12)
-                : null,
-            alignLabelWithHint: true,
-            contentPadding: widget.compactTypography
-                ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
-                : null,
+          decoration: CandyStyle.decorate(
+            InputDecoration(
+              hintText:
+                  widget.hintOverride ??
+                  'Enter ${NodeFieldBuilder._fieldHint(widget.fieldName)}\u2026',
+              hintStyle: widget.compactTypography
+                  ? AppTextStyles.hint(context, fontSize: 12)
+                  : null,
+              alignLabelWithHint: true,
+              contentPadding: widget.compactTypography
+                  ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+                  : null,
+            ),
           ),
           onChanged: _onChanged,
           onSubmitted: widget.autoSave
@@ -1728,16 +1724,17 @@ class _TemplateAwareTextFieldState
         // ── Variable-insert dropdown ─────────────────────────────────────
         if (options.isEmpty)
           InputDecorator(
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 14,
-              ),
-              prefixIcon: Icon(
-                Icons.bolt_rounded,
-                size: 16,
-                color: disabledColor,
+            decoration: CandyStyle.decorate(
+              InputDecoration(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
+                prefixIcon: Icon(
+                  Icons.bolt_rounded,
+                  size: 16,
+                  color: disabledColor,
+                ),
               ),
             ),
             child: Text(
@@ -1788,16 +1785,17 @@ class _InsertVarDropdownState extends State<_InsertVarDropdown> {
       initialValue: _selected,
       isExpanded: true,
       menuMaxHeight: 300,
-      decoration: InputDecoration(
-        border: const OutlineInputBorder(),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 14,
-        ),
-        prefixIcon: Icon(
-          Icons.bolt_rounded,
-          size: 16,
-          color: widget.accentColor,
+      decoration: CandyStyle.decorate(
+        InputDecoration(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 14,
+          ),
+          prefixIcon: Icon(
+            Icons.bolt_rounded,
+            size: 16,
+            color: widget.accentColor,
+          ),
         ),
       ),
       hint: Text(

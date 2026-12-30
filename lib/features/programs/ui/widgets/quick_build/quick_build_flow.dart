@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:noa/core/theme/app_colors.dart';
-import 'package:noa/core/theme/app_typography.dart';
 import 'package:noa/features/programs/constants/quick_build_strings.dart';
 import 'package:noa/features/programs/models/quick_build_plan.dart';
 import 'package:noa/features/programs/theme/program_theme.dart';
@@ -160,9 +159,6 @@ class _QuickBuildFlowState extends State<QuickBuildFlow> {
           maxLines: 3,
           minLines: 2,
           textCapitalization: TextCapitalization.sentences,
-          backgroundColor: ProgramTheme.editorFieldBackground(context),
-          borderColor: AppColors.primary.withValues(alpha: 0.4),
-          focusedBorderColor: AppColors.primary,
         ),
         const SizedBox(height: 16),
         Text(
@@ -248,26 +244,8 @@ class _QuickBuildFlowState extends State<QuickBuildFlow> {
             Icons.label_outline,
             color: AppColors.textSecondary(context),
           ),
-          backgroundColor: ProgramTheme.editorFieldBackground(context),
-          borderColor: _nameError != null
-              ? Colors.redAccent
-              : AppColors.primary.withValues(alpha: 0.4),
-          focusedBorderColor: _nameError != null
-              ? Colors.redAccent
-              : AppColors.primary,
+          errorText: _nameError,
         ),
-        if (_nameError != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 4),
-            child: Text(
-              _nameError!,
-              style: AppTypography.body(context, fontSize: 11).copyWith(
-                fontFamily: 'Courier',
-                fontWeight: FontWeight.bold,
-                color: Colors.redAccent,
-              ),
-            ),
-          ),
         const SizedBox(height: 12),
         Text(
           QuickBuildStrings.readyNote,

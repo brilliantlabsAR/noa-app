@@ -10,6 +10,7 @@ import '../components/context_var_send_section.dart';
 
 import 'package:noa/features/programs/simple/theme/simple_program_theme.dart';
 import 'package:noa/features/programs/theme/program_theme.dart';
+import 'package:noa/widgets/candy/candy.dart';
 
 /// A single header entry (key + optional value) with a type (public/private).
 class _HeaderEntry {
@@ -78,10 +79,6 @@ class _HttpApiHeadersEditorState extends ConsumerState<HttpApiHeadersEditor>
   Color get _border => Colors.black.withValues(alpha: 0.10);
 
   Color get _labelColor => SimpleProgramTheme.editorAccent(context);
-
-  Color get _inputBg => Colors.white;
-
-  Color get _inputBorder => Colors.black.withValues(alpha: 0.15);
 
   Color get _hintColor => Colors.black.withValues(alpha: 0.35);
 
@@ -455,8 +452,6 @@ class _HttpApiHeadersEditorState extends ConsumerState<HttpApiHeadersEditor>
             child: _HeaderTextField(
               controller: entry.keyController,
               hint: 'Header name',
-              inputBg: _inputBg,
-              inputBorder: _inputBorder,
               textColor: _textColor,
               hintColor: _hintColor,
               onEditingComplete: _save,
@@ -469,8 +464,6 @@ class _HttpApiHeadersEditorState extends ConsumerState<HttpApiHeadersEditor>
             child: _HeaderTextField(
               controller: entry.valueController,
               hint: entry.isPrivate ? 'Secret value (local only)' : 'Value',
-              inputBg: _inputBg,
-              inputBorder: _inputBorder,
               textColor: entry.isPrivate ? ProgramTheme.warning : _textColor,
               hintColor: entry.isPrivate
                   ? ProgramTheme.warning.withValues(alpha: 0.5)
@@ -532,8 +525,6 @@ class _TypeBadge extends StatelessWidget {
 class _HeaderTextField extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
-  final Color inputBg;
-  final Color inputBorder;
   final Color textColor;
   final Color hintColor;
   final VoidCallback onEditingComplete;
@@ -543,8 +534,6 @@ class _HeaderTextField extends StatelessWidget {
   const _HeaderTextField({
     required this.controller,
     required this.hint,
-    required this.inputBg,
-    required this.inputBorder,
     required this.textColor,
     required this.hintColor,
     required this.onEditingComplete,
@@ -557,31 +546,19 @@ class _HeaderTextField extends StatelessWidget {
     return TextField(
       controller: controller,
       style: SimpleProgramTheme.nodeEditorFieldText(context),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: SimpleProgramTheme.nodeEditorFieldHint(
-          context,
-          hintColor: hintColor,
-        ).copyWith(fontStyle: FontStyle.italic),
-        filled: true,
-        fillColor: inputBg,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: BorderSide(color: inputBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: BorderSide(color: inputBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: BorderSide(
-            color: SimpleProgramTheme.fieldBorder(context),
-            width: 1.5,
+      decoration: CandyStyle.decorate(
+        InputDecoration(
+          hintText: hint,
+          hintStyle: SimpleProgramTheme.nodeEditorFieldHint(
+            context,
+            hintColor: hintColor,
+          ).copyWith(fontStyle: FontStyle.italic),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 6,
           ),
+          isDense: true,
         ),
-        isDense: true,
       ),
       onEditingComplete: onEditingComplete,
       onChanged: onChanged,
