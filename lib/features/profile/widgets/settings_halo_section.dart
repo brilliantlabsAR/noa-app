@@ -11,6 +11,7 @@ import 'package:noa/features/profile/widgets/halo_setup_video_button.dart';
 import 'package:noa/features/profile/widgets/settings_battery_exemption_tile.dart';
 import 'package:noa/features/profile/widgets/settings_expandable_subsection.dart';
 import 'package:noa/features/profile/widgets/settings_halo_guide_topics.dart';
+import 'package:noa/features/profile/widgets/settings_halo_conversation_captions_tile.dart';
 import 'package:noa/features/profile/widgets/settings_halo_hud_font_tile.dart';
 import 'package:noa/services/bluetooth_pairing_reset_dialog.dart';
 import 'package:noa/widgets/collapsible_container.dart';
@@ -99,6 +100,8 @@ class _HaloDisplay extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SettingsHaloHudFontTile(),
+        SettingsTheme.sectionDivider(context),
+        const SettingsHaloConversationCaptionsTile(),
         if (showPan) ...[
           SettingsTheme.sectionDivider(context),
           const DisplayPanWidget(embedInCollapsible: true),

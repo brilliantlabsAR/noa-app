@@ -2,6 +2,48 @@ part of 'package:noa/controllers/display_controller.dart';
 
 /// Status, info and text rendering, layouts and the speech wave.
 mixin _DisplayTextMixin on _$DisplayController, _DisplayStateMixin {
+  /// "Show my words on Halo": while it is the user's turn in a conversation
+  /// (speech screen up, Noa not talking), the status line shows the newest
+  /// words instead of "Listening". Never switches layout; the turn's own
+  /// "Listening" / blank writes replace it when the turn moves on.
+  Future<void> showMyWordsWhileListening(String text) async {
+    if (_currentKind != HaloDisplayKind.speech ||
+        _displayState == _DisplayState.agentSpeaking ||
+        _speechLayoutPinned ||
+        _audioTxOwnsGatt()) {
+      return;
+    }
+    final words = _wordsTail(
+      TeleprompterScript.asciiFold(text).replaceAll(RegExp(r'\s+'), ' '),
+      _myWordsMaxChars,
+    );
+    if (words.isEmpty) {
+      return;
+    }
+    await _sendHudChromeImpl(
+      HudChromeRequest(
+        text: words,
+        capturingDot: false,
+        kind: HaloDisplayKind.speech,
+        persist: false,
+      ),
+      deferOnSkip: false,
+    );
+  }
+
+  static const int _myWordsMaxChars = 60;
+
+  /// The last [max] characters of [text], starting at a word.
+  static String _wordsTail(String text, int max) {
+    final trimmed = text.trim();
+    if (trimmed.length <= max) {
+      return trimmed;
+    }
+    final cut = trimmed.substring(trimmed.length - max);
+    final space = cut.indexOf(' ');
+    return space < 0 ? cut : cut.substring(space + 1);
+  }
+
   Future<void> showStatus(
     BrilliantDevice device, {
     required String text,

@@ -103,6 +103,7 @@ import 'package:noa/services/vas_mic_pipeline_monitor.dart';
 import 'package:noa/services/vision_language_service.dart';
 import 'package:noa/services/voice/cloud_rms_barge_gate.dart';
 import 'package:noa/services/voice/captured_speech_publisher.dart';
+import 'package:noa/services/voice/conversation_captions.dart';
 import 'package:noa/services/voice/capturing_audio_uplink_policy.dart';
 import 'package:noa/services/voice/note_taking_active_provider.dart';
 import 'package:noa/services/voice/notes/glinerel_conversation_wire.dart';

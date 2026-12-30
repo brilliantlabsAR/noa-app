@@ -42,6 +42,7 @@ import 'package:noa/services/halo_audio_tx_bridge.dart';
 import 'package:noa/services/halo_device_bus.dart';
 import 'package:noa/services/standby_coordinator.dart';
 import 'package:noa/services/halo_text_hold.dart';
+import 'package:noa/services/teleprompter/teleprompter_script.dart';
 import 'package:noa/services/voice/note_taking_active_provider.dart';
 import 'package:noa/services/voice_activity_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
