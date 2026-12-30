@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:logging/logging.dart';
 import 'package:noa/core/constants/interaction_constants.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/evolution/providers/evolution_notifier.dart';
 import 'package:noa/features/game/providers/encounter_controller.dart';
@@ -20,6 +21,9 @@ enum OverlayPromptInputKind {
 
   /// Avatar evolution Q&A — same TTS-gate / form-fill path as [genesis].
   evolution,
+
+  /// The avatar asking a player with no name for one.
+  namePrompt,
 }
 
 /// Unified overlay answer UX: hide input until presentation + TTS (VAS), then
@@ -54,6 +58,9 @@ extension OverlayPromptInputGenesisX on OverlayPromptInputState {
   bool get isEvolutionPrompt => kind == OverlayPromptInputKind.evolution;
 
   bool get evolutionInputReady => isEvolutionPrompt && inputVisible;
+
+  bool get namePromptInputReady =>
+      kind == OverlayPromptInputKind.namePrompt && inputVisible;
 }
 
 @Riverpod(keepAlive: true)
@@ -162,6 +169,11 @@ class OverlayPromptInput extends _$OverlayPromptInput {
           ref.read(evolutionNotifierProvider.notifier).submitAnswer(trimmed),
         );
         cancel();
+      case OverlayPromptInputKind.namePrompt:
+        unawaited(
+          ref.read(namePromptNotifierProvider.notifier).submitAnswer(trimmed),
+        );
+        cancel();
       case OverlayPromptInputKind.encounterMove:
         if (!ref
             .read(encounterControllerProvider.notifier)
@@ -214,6 +226,8 @@ class OverlayPromptInput extends _$OverlayPromptInput {
       OverlayPromptInputKind.genesis => InteractionConstants.genesisAnswerHint,
       OverlayPromptInputKind.evolution =>
         InteractionConstants.evolutionAnswerHint,
+      OverlayPromptInputKind.namePrompt =>
+        InteractionConstants.namePromptAnswerHint,
       OverlayPromptInputKind.encounterMove =>
         InteractionConstants.moveInputHint,
       OverlayPromptInputKind.encounterAccept =>

@@ -8,6 +8,7 @@ import 'package:noa/core/providers/page_controller_provider.dart';
 import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/core/utils/show_toast.dart';
 import 'package:noa/controllers/livekit_controller.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/bluetooth/providers/noa_session_readiness_provider.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/evolution/providers/evolution_notifier.dart';
@@ -149,9 +150,13 @@ class HomeActionCapsule extends ConsumerWidget {
             (s.cinematicText?.trim().isNotEmpty ?? false),
       ),
     );
-    final evolutionActive = ref.watch(
-      evolutionNotifierProvider.select((s) => s.isConversationActive),
-    );
+    final evolutionActive =
+        ref.watch(
+          evolutionNotifierProvider.select((s) => s.isConversationActive),
+        ) ||
+        ref.watch(
+          namePromptNotifierProvider.select((s) => s.isConversationActive),
+        );
     final wizardActive = ref.watch(
       challengeWizardProvider.select((s) => s.isActive),
     );

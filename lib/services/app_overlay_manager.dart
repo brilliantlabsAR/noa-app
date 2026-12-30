@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:noa/features/avatar/embryo/hatching_state_provider.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/evolution/models/evolution_state.dart';
 import 'package:noa/features/evolution/providers/evolution_notifier.dart';
@@ -61,7 +62,12 @@ ActiveOverlayKind activeOverlayKind(Ref ref) {
   final evolutionActive = ref.watch(
     evolutionNotifierProvider.select((state) => state.isConversationActive),
   );
-  if (evolutionActive) {
+  // The name prompt is the same avatar Q&A on screen, so it counts as
+  // [ActiveOverlayKind.evolution] for voice and gating.
+  final namePromptActive = ref.watch(
+    namePromptNotifierProvider.select((state) => state.isConversationActive),
+  );
+  if (evolutionActive || namePromptActive) {
     return ActiveOverlayKind.evolution;
   }
 

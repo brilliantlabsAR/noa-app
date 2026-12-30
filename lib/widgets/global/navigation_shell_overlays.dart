@@ -203,17 +203,24 @@ extension on _NavigationShellState {
                           final wizardActive = ref.watch(
                             challengeWizardProvider.select((w) => w.isActive),
                           );
-                          // Genesis and evolution answer in the text bar.
+                          // Genesis, evolution and the name prompt answer in
+                          // the text bar.
                           final showingQuestionnaire = ref.watch(
                             chatOverlayNotifierProvider.select(
                               (s) => s.showingQuestionnaire,
                             ),
                           );
-                          final evolutionActive = ref.watch(
-                            evolutionNotifierProvider.select(
-                              (e) => e.isConversationActive,
-                            ),
-                          );
+                          final evolutionActive =
+                              ref.watch(
+                                evolutionNotifierProvider.select(
+                                  (e) => e.isConversationActive,
+                                ),
+                              ) ||
+                              ref.watch(
+                                namePromptNotifierProvider.select(
+                                  (p) => p.isConversationActive,
+                                ),
+                              );
                           return AnimatedBuilder(
                             animation: ref.read(pageControllerProvider),
                             builder: (context, _) {

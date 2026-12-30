@@ -25,6 +25,30 @@ class InteractionConstants {
   /// Manual text-field hint while answering a Genesis question.
   static const String genesisAnswerHint = 'Type your answer...';
 
+  // ── Name prompt (player whose name was cleared) ──────────────────────────
+
+  /// The avatar asks a player with no name for a new one.
+  static const String namePromptQuestion =
+      'Something happened to my name. What should you call me?';
+
+  /// The server refused the name (the same line as avatar setup).
+  static const String namePromptRefused =
+      "I can't be called that. What else would you like to name me?";
+
+  /// The server could not check the name (the same line as avatar setup).
+  static const String namePromptCheckUnavailable =
+      "Hmm, I didn't quite catch that. What should my name be?";
+
+  /// The save failed for any other reason (no connection, server error).
+  static const String namePromptSaveFailed =
+      "That didn't save. Can you tell me again?";
+
+  /// The name was saved.
+  static String namePromptSaved(String name) => '$name. I like it.';
+
+  /// Manual text-field hint while answering the name prompt.
+  static const String namePromptAnswerHint = 'Type a name...';
+
   // ── Avatar evolution Q&A (same overlay look as Genesis) ──────────────────
 
   /// Manual text-field hint while answering an evolution question.
