@@ -4,6 +4,7 @@ import 'package:noa/features/ai_models/models/model_id.dart';
 import 'package:noa/features/ai_models/models/model_status.dart';
 import 'package:noa/features/ai_models/models/voice_language.dart';
 import 'package:noa/features/ai_models/providers/model_registry_notifier.dart';
+import 'package:noa/features/ai_models/providers/offered_voice_languages_provider.dart';
 import 'package:noa/features/ai_models/providers/voice_language_provider.dart';
 import 'package:noa/features/profile/widgets/settings_expandable_radio_picker.dart';
 import 'package:noa/providers/agent_speaking_provider.dart';
@@ -22,7 +23,15 @@ class SettingsVoiceLanguagePicker extends ConsumerWidget {
     final ttsReloading = ttsPhase == ModelPhase.loading;
     final disabled = isSpeaking || ttsReloading;
 
+    // Every language until the check answers; a failed check hides nothing.
+    final offered =
+        ref.watch(offeredVoiceLanguagesProvider).value ??
+        VoiceLanguage.available;
+    // A saved language this phone can't voice stays listed so it reads as
+    // selected, with a note to pick another.
+    final currentOffered = offered.contains(currentLang);
     final choices = VoiceLanguage.available
+        .where((lang) => lang == currentLang || offered.contains(lang))
         .map(
           (lang) =>
               SettingsRadioChoice(id: lang.ttsToken, label: lang.displayName),
@@ -39,7 +48,10 @@ class SettingsVoiceLanguagePicker extends ConsumerWidget {
           ? (isSpeaking
                 ? 'Unavailable while the assistant is speaking.'
                 : 'Applying language change…')
-          : 'Speech recognition and voice output use this language.',
+          : currentOffered
+          ? 'Speech recognition and voice output use this language.'
+          : "${currentLang.displayName} voice isn't available on this phone "
+                'yet. Pick another language.',
       onSelected: (choice) async {
         final lang = VoiceLanguage.fromTtsToken(choice.id);
         if (lang == null || lang == currentLang) {

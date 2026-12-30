@@ -49,8 +49,10 @@ abstract final class OnDeviceAiCapability {
   /// - VAD: CPU
   /// - Wake-word: NPU (8 Gen 2+) + CPU fallback
   /// - Whisper: NPU (8 Gen 2+)
-  /// - Voice (Phonon, English): one `hexrt` bundle for the 8 Gen 2+ SoCs.
-  ///   Pocket TTS ships the same SoC set, so Phonon stands for every language.
+  /// - Voice (Phonon, English): `hexrt` for the 8 Gen 2+ SoCs, plus Tensor
+  ///   G5/G6. Pocket TTS (every other language) may ship fewer SoCs, so the
+  ///   language picker checks each language's voice on its own
+  ///   (`offeredVoiceLanguagesProvider`).
   /// - VLM (LFM2.5-VL): NPU (8 Gen 2+)
   static const _vadProbe = (label: 'vad', enginesPath: 'TheStageAI/silero-vad');
   static const _wakeWordProbe = (
@@ -398,6 +400,9 @@ abstract final class OnDeviceAiCapability {
         .map((s) => s.result)
         .firstOrNull;
   }
+
+  /// True when [r] says this phone can run the model.
+  static bool isRunnable(ModelAvailabilityResult? r) => _isRunnable(r);
 
   static bool _isRunnable(ModelAvailabilityResult? r) {
     if (r == null) {
