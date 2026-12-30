@@ -55,7 +55,9 @@ through `voiceSessionModeProvider`. Rules, in order:
 
 1. A saved BYOK realtime key (OpenAI or Gemini, `byokRealtimeKeySaved`) forces
    `hybridListening`. The realtime agent hears the mic and answers in its own
-   voice. `VasCapability.setRealtimeAgentSession(true)` makes every gate follow.
+   voice. `VasCapability.setRealtimeAgentSession(true)` makes every speech gate
+   follow. Vision does not: on Halo, a phone that can caption still runs image
+   captions itself (`VlmCapability.runsWithOwnKey`).
 2. Otherwise `fullOnDevice` when `VasCapability.isOnDeviceSpeechSupported()`
    is true, else `hybridListening`. That check is false when:
    - the debug-only override `VasModeOverride.hybridListening` is set

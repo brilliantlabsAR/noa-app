@@ -1022,7 +1022,7 @@ mixin _LiveKitRoomManager on _$LiveKitController {
 
       final phoneMode = ref.read(glasslessModeNotifierProvider);
       final registry = ref.read(modelRegistryProvider);
-      // Halo + fullOnDevice only — hybrid/cloud/Phone never wait on VLM.
+      // Halo + fullOnDevice or own key only — hybrid/Phone never wait on VLM.
       final includeVision =
           SessionConnectModelGate.shouldIncludeVisionOnConnect(
             glasslessPhone: phoneMode,
@@ -1600,7 +1600,7 @@ mixin _LiveKitRoomManager on _$LiveKitController {
       final sessionMode = state.voiceSessionMode;
       final sessionBehavior = _sessionBehavior;
       final speechOnDevice = sessionBehavior.requiresSpeechModels;
-      // Halo + fullOnDevice + caption tier only. Hybrid/cloud/Phone: no VLM.
+      // Halo + caption tier, fullOnDevice or own key. Hybrid/Phone: no VLM.
       final includeVision =
           SessionConnectModelGate.shouldIncludeVisionOnConnect(
             glasslessPhone: phoneMode,

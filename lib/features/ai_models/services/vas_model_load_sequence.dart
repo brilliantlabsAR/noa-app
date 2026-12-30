@@ -423,10 +423,11 @@ class VasModelLoadSequence {
       return;
     }
 
-    // Never race VLM compile against TTS startModel / warm-up.
+    // Never race VLM compile against TTS startModel / warm-up. An own-key
+    // session never loads TTS, so only a start still in flight holds it back.
     if (requireTtsReady) {
       final tts = registry.statusOf(ModelId.tts);
-      if (tts.isLoading || !tts.isReady) {
+      if (tts.isLoading || (!tts.isReady && !VlmCapability.runsWithOwnKey)) {
         _log.info(
           '[$logTag] Vision warm deferred — TTS not Ready '
           '(phase=${tts.phase.name})',
@@ -477,7 +478,7 @@ class VasModelLoadSequence {
       }
       if (requireTtsReady) {
         final tts = registry.statusOf(ModelId.tts);
-        if (tts.isLoading || !tts.isReady) {
+        if (tts.isLoading || (!tts.isReady && !VlmCapability.runsWithOwnKey)) {
           _log.info(
             '[$logTag] Vision warm aborted at start — TTS not Ready '
             '(phase=${tts.phase.name})',
@@ -907,9 +908,7 @@ class VasModelLoadSequence {
     }
 
     if (!speechOnDevice) {
-      _log.info(
-        '[$logTag] Hybrid tier — loading SpeakerId (no Whisper/TTS/VLM)',
-      );
+      _log.info('[$logTag] Hybrid tier — loading SpeakerId (no Whisper/TTS)');
 
       await runStep(
         id: ModelId.speakerId,
@@ -923,6 +922,23 @@ class VasModelLoadSequence {
           await prefetchInvalidateIfAllowed(ModelId.speakerId);
         },
       );
+
+      // Own key: captions still run on this phone. The vision-only pass
+      // skips every speech step.
+      if (scope == VasModelLoadScope.full &&
+          VlmCapability.runsWithOwnKey &&
+          (includeVlmWarmCache || mode == VasModelLoadMode.prefetch)) {
+        await run(
+          registry: registry,
+          mode: mode,
+          checkpoint: checkpoint,
+          progress: progress,
+          logTag: logTag,
+          scope: VasModelLoadScope.vlmOnly,
+          shouldAbort: shouldAbort,
+          skipVlmEncoder: skipVlmEncoder,
+        );
+      }
       return;
     }
 

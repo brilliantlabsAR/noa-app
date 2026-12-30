@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:brilliant_ble/brilliant_device.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:noa/core/utils/on_device_ai_capability.dart';
 import 'package:noa/core/utils/vas_capability.dart';
 
@@ -29,6 +30,10 @@ abstract final class VlmCapability {
   /// iOS: 18+. Android: Snapdragon 8 Gen 2+ with LFM2.5-VL NPU engines
   /// (`lfm2-vl`). CLIP/Gemma use the same platform gate when HW is OK.
   static bool get isPlatformVlmCapable {
+    final debugCapable = debugPlatformVlmCapable;
+    if (debugCapable != null) {
+      return debugCapable;
+    }
     if (Platform.isAndroid) {
       return OnDeviceAiCapability.isVlmHardwareSupportedSync();
     }
@@ -37,6 +42,19 @@ abstract final class VlmCapability {
     }
     return isIos18OrNewer;
   }
+
+  /// Test override for [isPlatformVlmCapable].
+  @visibleForTesting
+  static bool? debugPlatformVlmCapable;
+
+  /// The session talks to a realtime agent (the user's own OpenAI / Gemini
+  /// key) and this phone can caption: the agent hears and speaks, but image
+  /// captions still run on the phone, as in a full on-device session. Plain
+  /// hybrid sessions never caption on the phone.
+  static bool get runsWithOwnKey =>
+      VasCapability.realtimeAgentSession &&
+      VasCapability.modeOverride != VasModeOverride.hybridListening &&
+      isPlatformVlmCapable;
 
   /// Synced when Phone / Halo mode changes (see [GlasslessModeNotifier]).
   static void setBlockedByPhoneMode(bool blocked) {

@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 import 'package:noa/controllers/livekit_controller.dart';
 import 'package:noa/core/constants/interaction_constants.dart';
 import 'package:noa/core/utils/vas_capability.dart';
+import 'package:noa/core/utils/vlm_capability.dart';
 import 'package:noa/core/utils/vlm_pipeline_tier.dart';
 import 'package:noa/features/ai_models/models/model_id.dart';
 import 'package:noa/features/ai_models/providers/model_registry_notifier.dart';
@@ -409,12 +410,14 @@ class AgentRpcClient extends _$AgentRpcClient {
     }
   }
 
-  /// Syncs [set_image_captioning] — true only for full on-device + VLM caption.
+  /// Syncs [set_image_captioning] — true only when captions run on the phone
+  /// (full on-device, or an own-key session on a phone that captions).
   Future<void> syncImageCaptioningFromPipeline() async {
     final mode = ref.read(liveKitControllerProvider).voiceSessionMode;
     final enabled = ImageCaptioningRpcPolicy.enabled(
       mode: mode,
       captionEnabled: VisionPipelineConfig.captionEnabled,
+      ownKeyVision: VlmCapability.runsWithOwnKey,
     );
     final agentIdentity = ref.read(liveKitControllerProvider).agent?.identity;
     final result = await setImageCaptioning(enabled);

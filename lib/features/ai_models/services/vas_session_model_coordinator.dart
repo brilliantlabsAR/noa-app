@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:noa/core/utils/vlm_capability.dart';
 import 'package:noa/features/ai_models/services/voice_models_storage_gate.dart';
 import 'package:noa/services/tts_audio_service.dart';
 import 'package:noa/services/halo_audio_tx_bridge.dart';
@@ -255,7 +256,8 @@ class VasSessionModelCoordinator {
 
       // Halo: voice first; vision NPU warm kicks off in background so
       // "Getting Voice AI Ready" is not held at 100% on VLM compile.
-      final wantVisionWarm = !phoneMode && speechOnDevice;
+      final wantVisionWarm =
+          !phoneMode && (speechOnDevice || VlmCapability.runsWithOwnKey);
       await VasModelLoadSequence.run(
         registry: registry,
         mode: VasModelLoadMode.session,
@@ -374,7 +376,9 @@ class VasSessionModelCoordinator {
         // Re-check phone mode — soft Halo→Phone mid-load must not schedule VLM.
         final stillWantVisionWarm =
             wantVisionWarm && !_ref.read(glasslessModeNotifierProvider);
-        final ttsReady = registry.statusOf(ModelId.tts).isReady;
+        // Own key: no on-device voice model in this session to wait for.
+        final ttsReady =
+            !speechOnDevice || registry.statusOf(ModelId.tts).isReady;
         if (stillWantVisionWarm &&
             VisionPipelineConfig.captionEnabled &&
             ttsReady) {
