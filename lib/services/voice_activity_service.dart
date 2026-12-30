@@ -32,6 +32,7 @@ import 'package:noa/features/ai_models/services/smart_turn_policy.dart';
 import 'package:noa/features/ai_models/services/turn_patience.dart';
 import 'package:noa/features/audio/lc3/lc3_decoder_provider.dart';
 import 'package:noa/features/audio/output/audio_output_provider.dart';
+import 'package:noa/features/billing/providers/app_store_billing_provider.dart';
 import 'package:noa/features/bluetooth/providers/bluetooth_controller.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/game/providers/encounter_controller.dart';

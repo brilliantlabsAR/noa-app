@@ -18,11 +18,10 @@ final _log = Logger('CloudNoteLive');
 
 /// Live words and speakers of a hybrid note.
 ///
-/// The note's audio goes to the agent for Narrative as always. When asked,
-/// the agent also sends the words back while they are spoken. They are only
-/// shown: Narrative writes the note from the recording, so nothing here is
-/// published. An agent without this, or a spent quota, leaves the note as it
-/// was, with no words on screen.
+/// The note's audio goes to the agent as always. When asked, the agent also
+/// sends the words back while they are spoken. They are only shown: the agent
+/// stores the note itself, so nothing here is published. An agent without this
+/// leaves the note as it was, with no words on screen.
 class CloudNoteLive {
   CloudNoteLive(this._ref);
 
@@ -103,33 +102,35 @@ class CloudNoteLive {
     }
   }
 
-  void onMessage(String raw) {
+  /// Returns true when the daily limit cut the open note short: the caller
+  /// ends the note, which would otherwise keep recording past the limit.
+  bool onMessage(String raw) {
     final message = CloudNoteMessage.parse(raw);
     if (message == null) {
-      return;
+      return false;
     }
     final open = _open;
     final note = open?.id == message.noteId ? open : _closing[message.noteId];
     if (note == null) {
-      return;
+      return false;
     }
     note.onMessage(message);
     final reason = message.endedReason;
     if (reason == null) {
-      return;
+      return false;
     }
     _log.info('[NOTE_CLOUD] live words ended ($reason)');
     // A conversation ends the words too, and then nothing was cut short.
-    if (identical(note, open) &&
-        _ref.read(liveKitControllerProvider).sessionPhase ==
+    if (!identical(note, open) ||
+        _ref.read(liveKitControllerProvider).sessionPhase !=
             SessionPhase.capturing) {
-      showAppToast(
-        reason == 'quota_exceeded'
-            ? 'Daily limit reached, so live words stopped. '
-                  'Your note is still being recorded.'
-            : 'Live words stopped. Your note is still being recorded.',
-      );
+      return false;
     }
+    if (reason == 'quota_exceeded') {
+      return true;
+    }
+    showAppToast('Live words stopped. Your note is still being recorded.');
+    return false;
   }
 
   double _threshold() =>

@@ -15,6 +15,10 @@ enum NoteStartBlock {
   reconnecting,
 }
 
+/// Longest Hybrid note on the free plan. Paid plans have no length limit, and
+/// neither has a note the phone transcribes by itself.
+const Duration kFreeNoteMaxLength = Duration(minutes: 10);
+
 /// Halo button + note-taking (S13): external conversing/listening entry and button-driven memory capture.
 mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
   // ── Abstract cross-mixin dependencies (satisfied by sibling VAS mixins) ──
@@ -94,6 +98,7 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
       ref.read(capturedSpeechPublisherProvider).beginLiveNote();
     } else {
       ref.read(cloudNoteLiveProvider).begin();
+      _startFreeNoteTimer();
     }
     _clearChatForNoteTransition();
     // A wake-word window may be mid-flight — abandon it so the VAD onset
@@ -116,6 +121,45 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
     _log.info(
       '[VAS] finishNoteTakingFromButton: button clicked to end capture',
     );
+    await _commitNote();
+  }
+
+  /// Hybrid: the daily limit ran out while a note is open. The note is kept up
+  /// to here; recording on would go past the limit. A note on a phone that
+  /// transcribes by itself does not use the limit and stays open.
+  Future<void> endNoteForDailyLimit() async {
+    if (!_isNoteTakingActive || VasCapability.isOnDeviceSpeechSupported()) {
+      return;
+    }
+    _log.info('[VAS] Note-taking ended — daily limit reached');
+    await _commitNote(
+      savedMessage: 'Daily limit reached. Noa is saving your note.',
+    );
+  }
+
+  /// The plan is read when the time is up: it may load, or be bought, while
+  /// the note is open. With an own key there are no live words to limit.
+  void _startFreeNoteTimer() {
+    _freeNoteTimer?.cancel();
+    _freeNoteTimer = Timer(kFreeNoteMaxLength, () {
+      if (!ref.mounted ||
+          !_isNoteTakingActive ||
+          VasCapability.realtimeAgentSession ||
+          ref.read(noaEntitlementNotifierProvider).value?.isFree != true) {
+        return;
+      }
+      _log.info('[VAS] Note-taking ended — free note length reached');
+      unawaited(_commitNote());
+      unawaited(showFreeNoteLimitDialog(maxLength: kFreeNoteMaxLength));
+    });
+  }
+
+  /// Ends the open note and keeps what it captured. [savedMessage] is shown
+  /// for a Hybrid note, which the server saves later.
+  Future<void> _commitNote({
+    String savedMessage =
+        'Note ended. Noa will save what it heard in a minute.',
+  }) async {
     ref
         .read(visionLanguageServiceProvider.notifier)
         .preemptForVoice('note_end');
@@ -150,7 +194,7 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
     if (ref.mounted && !VasCapability.isOnDeviceSpeechSupported()) {
       // The server writes this note, about a minute from now: say where it
       // went instead of ending in silence.
-      showAppToast('Note ended. Noa will save what it heard in a minute.');
+      showAppToast(savedMessage);
     }
     // Voice is idle here (capturing, no note): a failed notes model may
     // compile now instead of under the next note.
@@ -187,6 +231,7 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
   /// Hybrid: closes the note's live words, if the agent sent any, and gives
   /// the "+XP" once it is known that someone spoke.
   void _finishCloudNote({required bool tellAgent}) {
+    _freeNoteTimer?.cancel();
     final words = ref.read(cloudNoteLiveProvider).finish(tellAgent: tellAgent);
     if (words == null) {
       return;
@@ -212,6 +257,7 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
   /// Hybrid note dropped (standby, session change): no "+XP", and the agent
   /// stops so it does not keep using the quota.
   void _dropCloudNote() {
+    _freeNoteTimer?.cancel();
     final words = ref.read(cloudNoteLiveProvider).finish(tellAgent: true);
     if (words != null) {
       ref

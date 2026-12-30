@@ -118,6 +118,9 @@ class NoaEntitlement {
 
   bool get isPaid => tier != null;
 
+  /// Not the opposite of [isPaid], which misses plans the app does not sell.
+  bool get isFree => plan == 'free';
+
   bool get isAppStore => source == 'apple';
 
   /// A paid plan bought on the website (Airwallex checkout).

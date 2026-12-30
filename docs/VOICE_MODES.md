@@ -283,7 +283,9 @@ the agent should read `capture_ts_ms` for capture time.
   (`NemotronNoteLive`, else per clip), goes out on `user_captured_speech`.
   Lines that cannot be sent are queued until the next join (`flushPending`).
 - Hybrid: capturing audio is uplinked as `user_audio` only while a note is
-  open (`CapturingAudioUplinkPolicy.shouldPublish`).
+  open (`CapturingAudioUplinkPolicy.shouldPublish`). When the daily limit runs
+  out the note ends and keeps what it captured (`endNoteForDailyLimit`). On
+  the free plan it also ends after 10 minutes (`kFreeNoteMaxLength`).
 
 ### Overlay voice owner
 

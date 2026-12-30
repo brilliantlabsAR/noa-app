@@ -439,8 +439,8 @@ mixin _LiveKitTranscriptionHandler on _$LiveKitController {
       }
       try {
         final raw = await reader.readAll();
-        if (ref.mounted) {
-          ref.read(cloudNoteLiveProvider).onMessage(raw);
+        if (ref.mounted && ref.read(cloudNoteLiveProvider).onMessage(raw)) {
+          await _endNoteForDailyLimit();
         }
       } catch (e) {
         _log.warning('[NOTE_CLOUD] noa.note_transcript failed: $e');
@@ -500,12 +500,20 @@ mixin _LiveKitTranscriptionHandler on _$LiveKitController {
     _log.info('[AGENT_SESSION] lk.agent.session handler registered');
   }
 
+  /// The agent reports the limit twice, up to half a minute apart: as an event
+  /// and at the end of the note's live words. The first one ends the note.
+  Future<void> _endNoteForDailyLimit() =>
+      ref.read(voiceActivityServiceProvider.notifier).endNoteForDailyLimit();
+
   void _handleNoaEvent(Map<dynamic, dynamic> decoded) {
     final type = decoded['type'] as String?;
     switch (type) {
       case LiveKitAgentConstants.noaEventTypeQuotaExceeded:
         if (ref.mounted) {
           ref.read(quotaNotifierProvider.notifier).markExceeded();
+          // First, so the limit message lands in the chat after the note's
+          // rows are cleared.
+          unawaited(_endNoteForDailyLimit());
           unawaited(_onQuotaExceeded());
         }
       case LiveKitAgentConstants.noaEventTypeAssistantError:
