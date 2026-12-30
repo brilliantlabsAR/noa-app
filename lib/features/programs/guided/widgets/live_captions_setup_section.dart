@@ -7,7 +7,6 @@ import 'package:noa/core/theme/app_typography.dart';
 import 'package:noa/features/ai_models/ai_models.dart';
 import 'package:noa/features/programs/constants/guided_ui_strings.dart';
 import 'package:noa/features/programs/guided/widgets/live_captions_language_picker.dart';
-import 'package:noa/features/programs/guided/widgets/live_translator_engine_picker.dart';
 import 'package:noa/features/programs/guided/widgets/live_translator_phone_status.dart';
 import 'package:noa/features/programs/ui/widgets/captions/captions_halo_preview.dart';
 import 'package:noa/services/captions/captions_screen.dart';
@@ -47,7 +46,6 @@ class _LiveCaptionsSetupSectionState
   late int _idleSeconds;
   late bool _keep;
   late bool _showOriginal;
-  late TranslationEngine _engine;
 
   String get _languageKey =>
       widget.translator ? NodeFieldKeys.sourceLanguage : NodeFieldKeys.language;
@@ -85,7 +83,6 @@ class _LiveCaptionsSetupSectionState
     );
     _keep = config[NodeFieldKeys.endAction] == TeleprompterEnd.keep.value;
     _showOriginal = config[NodeFieldKeys.showOriginal] == true;
-    _engine = TranslationEngine.fromValue(config[NodeFieldKeys.engine]);
   }
 
   static int? _asInt(Object? value) {
@@ -196,14 +193,9 @@ class _LiveCaptionsSetupSectionState
           ],
           if (widget.translator) ...[
             const SizedBox(height: 12),
-            LiveTranslatorEnginePicker(
-              engine: _engine,
-              onChanged: (v) =>
-                  _set(NodeFieldKeys.engine, v.value, () => _engine = v),
-            ),
-            if (_engine != TranslationEngine.cloud &&
-                _language.isNotEmpty &&
-                _language != _target)
+            // No engine choice: the phone translates when it can, the cloud
+            // otherwise. This line says which, and offers the download.
+            if (_language.isNotEmpty && _language != _target)
               LiveTranslatorPhoneStatus(source: _language, target: _target),
             const SizedBox(height: 4),
             Row(

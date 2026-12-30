@@ -37,6 +37,34 @@ void main() {
       expect(CaptionsScreen.wrap('\u65E5\u672C\u8A9E', 12), isEmpty);
     });
 
+    test('words Halo cannot draw show the working mark, not a lone "?"', () {
+      final lines = CaptionsScreen.build(
+        const [
+          CaptionText(CaptionLineKind.done, 'Good morning'),
+          // Hindi folds to its "?" only.
+          CaptionText(CaptionLineKind.inProgress, '\u0915\u094D\u092F\u093E?'),
+          CaptionText(CaptionLineKind.inProgress, '\u0939\u093E\u0901'),
+          CaptionText(
+            CaptionLineKind.original,
+            '\u0928\u092E\u0938\u094D\u0924\u0947',
+          ),
+        ],
+        m3,
+        working: 'Translating...',
+      );
+      expect(lines, const [
+        CaptionLine(CaptionLineKind.done, 'Good morning'),
+        CaptionLine(CaptionLineKind.inProgress, 'Translating...'),
+      ]);
+    });
+
+    test('without a working mark undrawable words are left out', () {
+      final lines = CaptionsScreen.build(const [
+        CaptionText(CaptionLineKind.inProgress, '\u0915\u094D\u092F\u093E?'),
+      ], m3);
+      expect(lines, isEmpty);
+    });
+
     test('keeps only the newest rows, in progress last', () {
       final lines = CaptionsScreen.build(const [
         CaptionText(CaptionLineKind.done, 'one two three four five six seven'),

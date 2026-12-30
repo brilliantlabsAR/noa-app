@@ -46,13 +46,25 @@ class CaptionLine {
 /// at a size and line count, with only the newest [geometry.rows] lines.
 abstract final class CaptionsScreen {
   /// Wraps [texts] (oldest first) and keeps the last rows; text Halo cannot
-  /// draw (non-Latin scripts) is dropped by the ASCII fold.
+  /// draw (non-Latin scripts) is dropped by the ASCII fold. Words in
+  /// progress with nothing drawable left (Hindi folds to its "?") show
+  /// [working] instead, once; other such lines are left out.
   static List<CaptionLine> build(
     List<CaptionText> texts,
-    TeleprompterGeometry geometry,
-  ) {
+    TeleprompterGeometry geometry, {
+    String? working,
+  }) {
     final lines = <CaptionLine>[];
     for (final text in texts) {
+      if (text.text.trim().isNotEmpty && !isDrawable(text.text)) {
+        final last = lines.isEmpty ? null : lines.last;
+        if (working != null &&
+            text.kind == CaptionLineKind.inProgress &&
+            last?.text != working) {
+          lines.add(CaptionLine(CaptionLineKind.inProgress, working));
+        }
+        continue;
+      }
       for (final line in wrap(text.text, geometry.cols)) {
         lines.add(CaptionLine(text.kind, line));
       }
@@ -60,6 +72,13 @@ abstract final class CaptionsScreen {
     final start = math.max(0, lines.length - geometry.rows);
     return lines.sublist(start);
   }
+
+  /// Whether Halo can draw a letter or digit of [text] (not only
+  /// punctuation).
+  static bool isDrawable(String text) =>
+      _letterOrDigit.hasMatch(TeleprompterScript.asciiFold(text));
+
+  static final RegExp _letterOrDigit = RegExp('[A-Za-z0-9]');
 
   /// [text] folded to ASCII and wrapped at [cols]; a word longer than a line
   /// is split over lines.

@@ -204,6 +204,11 @@ abstract final class GuidedUiStrings {
 
   static const String liveCaptionsBusy =
       'Live Captions is already running. Finish it first.';
+
+  /// On Halo while words it cannot draw (non-Latin) are being heard /
+  /// translated. Plain ASCII: Halo's font.
+  static const String liveCaptionsHaloWorking = 'Listening...';
+  static const String liveTranslatorHaloWorking = 'Translating...';
   static const String liveCaptionsNoSpeech =
       'Live Captions needs on-device speech-to-text, which this phone does '
       'not have.';
@@ -264,22 +269,6 @@ abstract final class GuidedUiStrings {
       'Close after ${seconds >= 60 && seconds % 60 == 0 ? '${seconds ~/ 60} min' : '$seconds s'} of silence';
   static const String liveCaptionsShowOriginal =
       'Show the original under each translation';
-  static const String liveCaptionsEngine = 'Translate on';
-  static const String liveCaptionsEngineAuto = 'Auto';
-  static const String liveCaptionsEnginePhone = 'Phone';
-  static const String liveCaptionsEngineCloud = 'Cloud';
-  static const String liveCaptionsEngineAutoHint =
-      'Translates on your phone when the languages are on it (free, works '
-      'offline), else in the cloud (uses your daily limit).';
-  static const String liveCaptionsEngineAutoHintIos =
-      'Translates on your iPhone when the languages are on it (free, works '
-      'offline), else in the cloud (uses your daily limit).';
-  static const String liveCaptionsEnginePhoneHint =
-      'Free and works offline; nothing leaves your phone. Until the '
-      'languages are on it, sentences show untranslated.';
-  static const String liveCaptionsEnginePhoneHintIos =
-      'Free and works offline; nothing leaves your iPhone. Until the '
-      'languages are on it, sentences show untranslated.';
   static const String phoneLanguagesChecking = 'Checking this phone…';
   static const String phoneLanguagesReady =
       'Languages are on this phone: translates offline.';
@@ -297,8 +286,6 @@ abstract final class GuidedUiStrings {
       'This phone cannot translate between these languages.';
   static const String phoneLanguagesNeedsNewerOs =
       'Translating on iPhone needs iOS 26 or later.';
-  static const String liveCaptionsEngineCloudHint =
-      "Translated by Noa's server. Uses your daily limit and needs internet.";
   static const String liveCaptionsNonLatin =
       'Halo shows Latin letters only, so this language shows on your phone, '
       'not the glasses.';

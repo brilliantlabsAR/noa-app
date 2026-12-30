@@ -122,15 +122,18 @@ void main() {
       ));
     });
 
-    test('Cloud, no source, an unknown source or the same language: none', () {
+    test('an older stored Cloud engine still tries the phone first', () {
       expect(
         liveTranslatorPhonePair({
           'sourceLanguage': 'es',
           'targetLanguage': 'en',
           'engine': 'cloud',
         }, 'en'),
-        isNull,
+        (source: 'es', target: 'en'),
       );
+    });
+
+    test('no source, an unknown source or the same language: none', () {
       expect(liveTranslatorPhonePair({'targetLanguage': 'en'}, 'en'), isNull);
       expect(liveTranslatorPhonePair({'sourceLanguage': 'ar'}, 'en'), isNull);
       expect(liveTranslatorPhonePair({'sourceLanguage': 'en'}, 'en'), isNull);

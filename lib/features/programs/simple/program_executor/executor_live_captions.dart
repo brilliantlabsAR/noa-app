@@ -24,7 +24,9 @@ extension on SimpleProgramExecutor {
       language: language ?? 'auto',
       targetLanguage: _targetLanguage(config),
       showOriginal: config[NodeFieldKeys.showOriginal] == true,
-      engine: TranslationEngine.fromValue(config[NodeFieldKeys.engine]),
+      // Phone first, cloud when the phone cannot. Not a user choice any
+      // more: an older stored "device" / "cloud" is ignored.
+      engine: TranslationEngine.auto,
       fontPx: fontPx,
       rows: TeleprompterGeometry.clampRows(
         fontPx,

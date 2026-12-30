@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
-import 'package:noa/core/constants/node_enums.dart';
 import 'package:noa/core/constants/node_field_keys.dart';
 import 'package:noa/core/constants/node_type_ids.dart';
 import 'package:noa/core/utils/storage_space.dart';
@@ -134,15 +133,12 @@ class PhoneLanguagesNotifier
 }
 
 /// The pair a Live Translator step translates, or null when it never uses
-/// the phone (Cloud, a language not set, both the same).
+/// the phone (a language not set, both the same). Every step tries the
+/// phone first, whatever an older config stored as its engine.
 ({String source, String target})? liveTranslatorPhonePair(
   Map<String, dynamic> config,
   String voiceLanguage,
 ) {
-  if (TranslationEngine.fromValue(config[NodeFieldKeys.engine]) ==
-      TranslationEngine.cloud) {
-    return null;
-  }
   final source = VoiceLanguage.fromCode(
     config[NodeFieldKeys.sourceLanguage]?.toString(),
   )?.whisperCode;

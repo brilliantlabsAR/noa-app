@@ -183,7 +183,15 @@ class _LiveCaptionsRun {
       }
     }
     texts.add(CaptionText(CaptionLineKind.inProgress, partial));
-    _halo?.show(CaptionsScreen.build(texts, _geometry));
+    _halo?.show(
+      CaptionsScreen.build(
+        texts,
+        _geometry,
+        working: translator != null
+            ? GuidedUiStrings.liveTranslatorHaloWorking
+            : GuidedUiStrings.liveCaptionsHaloWorking,
+      ),
+    );
     _live.show(entries: entries, inProgress: partial);
   }
 
