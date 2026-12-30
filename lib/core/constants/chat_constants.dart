@@ -27,7 +27,7 @@ class ChatConstants {
   static const String userTranscribingHintLabel = 'Listening…';
 
   /// Metadata — speaker display name of a committed "Capturing for memory"
-  /// turn (fullOnDevice only). Present ⇒ the row is a note transcript, not a
+  /// turn. Present ⇒ the row is a note transcript, not a
   /// Noa conversation turn. Value is [captureSpeakerYouLabel] or `Person N`.
   static const String captureSpeakerKey = 'captureSpeaker';
 

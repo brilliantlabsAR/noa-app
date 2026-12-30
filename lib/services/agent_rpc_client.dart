@@ -107,12 +107,70 @@ class AgentRpcClient extends _$AgentRpcClient {
   /// Retry/backoff, coalescing and stale-ack handling live in the driver so
   /// they are unit-tested without a room.
   late final AgentAttentionDriver _attention = AgentAttentionDriver(
-    send: (state, {required speakOnFailure}) => _call('set_attention', {
-      'state': state.value,
-    }, speakOnFailure: speakOnFailure),
+    send: _sendAttention,
     isTransportReady: _isAgentTransportReady,
     log: (message) => _log.info('[RPC] $message'),
   );
+
+  /// Open note whose live words the agent should send. Part of every
+  /// `set_attention(capturing)`, so the resend after a reconnect asks again.
+  String? _liveNoteId;
+  void Function(String noteId, {required bool granted})? _onLiveNoteReply;
+
+  Future<String> _sendAttention(
+    AgentAttentionState state, {
+    required bool speakOnFailure,
+  }) async {
+    final noteId = state == AgentAttentionState.capturing ? _liveNoteId : null;
+    final result = await _call(
+      'set_attention',
+      attentionPayload(state, liveNoteId: noteId),
+      speakOnFailure: speakOnFailure,
+    );
+    if (noteId != null && !isFailure(result)) {
+      _onLiveNoteReply?.call(noteId, granted: parseLiveTranscript(result));
+    }
+    return result;
+  }
+
+  static Map<String, dynamic> attentionPayload(
+    AgentAttentionState state, {
+    String? liveNoteId,
+  }) => {
+    'state': state.value,
+    if (liveNoteId != null) ...{'live_transcript': true, 'note_id': liveNoteId},
+  };
+
+  /// Whether the agent will send the note's words. An older agent answers
+  /// without the field, which means no.
+  static bool parseLiveTranscript(String result) {
+    try {
+      final decoded = jsonDecode(result);
+      return decoded is Map && decoded['live_transcript'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Asks for the words of the note that just opened. [onReply] runs for
+  /// every answer, also after a reconnect in the middle of the note.
+  Future<void> startLiveNote(
+    String noteId, {
+    required void Function(String noteId, {required bool granted}) onReply,
+  }) async {
+    _liveNoteId = noteId;
+    _onLiveNoteReply = onReply;
+    await resendCapturing();
+  }
+
+  /// The note closed: the next `set_attention` ends it on the agent.
+  void clearLiveNote() {
+    _liveNoteId = null;
+  }
+
+  Future<void> resendCapturing() async {
+    await _attention.resend(AgentAttentionState.capturing);
+  }
 
   /// Whether [configureVasListeningAgent] is currently running.
   bool get isConfiguringVasListening => _configuringVasListening;

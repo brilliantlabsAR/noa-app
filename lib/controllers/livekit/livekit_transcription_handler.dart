@@ -428,6 +428,25 @@ mixin _LiveKitTranscriptionHandler on _$LiveKitController {
     });
     _log.info('[NOA_EVENT] noa.event handler registered');
 
+    // ── noa.note_transcript ───────────────────────────────────────────────────
+    _room?.unregisterTextStreamHandler(CloudNoteMessage.topic);
+    _room?.registerTextStreamHandler(CloudNoteMessage.topic, (
+      TextStreamReader reader,
+      String identity,
+    ) async {
+      if (!identity.startsWith('agent-')) {
+        return;
+      }
+      try {
+        final raw = await reader.readAll();
+        if (ref.mounted) {
+          ref.read(cloudNoteLiveProvider).onMessage(raw);
+        }
+      } catch (e) {
+        _log.warning('[NOTE_CLOUD] noa.note_transcript failed: $e');
+      }
+    });
+
     // ── noa.reply_id (Dev Tools GLiNEREL) ─────────────────────────────────────
     // The agent's ID for a Noa reply + the exact text it pushed to Narrative:
     // tagged on the phone and sent back in a `user_nlp` batch.
@@ -504,7 +523,7 @@ mixin _LiveKitTranscriptionHandler on _$LiveKitController {
       case LiveKitAgentConstants.noaEventTypeSessionEnded:
         if (ref.mounted) {
           // The agent leaves conversing on a goodbye: drop the cached ack so
-          // the next turn (talking over the goodbye, or "Hey Noa") sends
+          // the next turn ("Hey Noa" or a tap) sends
           // set_attention(conversing) again instead of skipping it.
           ref
               .read(agentRpcClientProvider.notifier)

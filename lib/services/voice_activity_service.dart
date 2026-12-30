@@ -57,6 +57,7 @@ import 'package:noa/services/vas_mic_pipeline_monitor.dart';
 import 'package:noa/services/vision_language_service.dart';
 import 'package:noa/services/vlm_capturing_idle_policy.dart';
 import 'package:noa/services/voice/adaptive_rms_step_gate.dart';
+import 'package:noa/services/voice/notes/cloud_note_live.dart';
 import 'package:noa/services/voice/captured_speech_publisher.dart';
 import 'package:noa/services/voice/duck_controller.dart';
 import 'package:noa/services/voice/form_reply_speech_provider.dart';

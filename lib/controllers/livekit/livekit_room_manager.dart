@@ -1328,6 +1328,7 @@ mixin _LiveKitRoomManager on _$LiveKitController {
     await _disposeTranscriptionAdapter();
     _room?.unregisterTextStreamHandler(LiveKitConfig.chatTopic);
     _room?.unregisterTextStreamHandler(LiveKitConfig.noaEventTopic);
+    _room?.unregisterTextStreamHandler(CloudNoteMessage.topic);
     _room?.unregisterTextStreamHandler(GlinerelConversationWire.replyIdTopic);
     // Unregister byte-stream handlers
     _room?.unregisterByteStreamHandler(LiveKitConfig.sessionTopic);

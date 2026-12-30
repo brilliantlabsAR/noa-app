@@ -92,6 +92,8 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
       // The whole note streams into Nemotron when it is ready; otherwise the
       // note is captured clip by clip.
       ref.read(capturedSpeechPublisherProvider).beginLiveNote();
+    } else {
+      ref.read(cloudNoteLiveProvider).begin();
     }
     _clearChatForNoteTransition();
     // A wake-word window may be mid-flight — abandon it so the VAD onset
@@ -118,6 +120,8 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
         .read(visionLanguageServiceProvider.notifier)
         .preemptForVoice('note_end');
     ref.read(isNoteTakingActiveProvider.notifier).state = false;
+    // Before the first await: a quick new note must not be closed by this one.
+    _finishCloudNote(tellAgent: true);
     _silenceFrameCount = 0;
     _speechFrameCount = 0;
     // Hand the HUD back before transcribing, not after. The final Whisper pass
@@ -143,6 +147,11 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
     _clearChatForNoteTransition();
     // After the transcript closes, so the "+XP" is not drawn under it.
     _celebrateNoteEnd(wasLive: wasLive);
+    if (ref.mounted && !VasCapability.isOnDeviceSpeechSupported()) {
+      // The server writes this note, about a minute from now: say where it
+      // went instead of ending in silence.
+      showAppToast('Note ended. Noa will save what it heard in a minute.');
+    }
     // Voice is idle here (capturing, no note): a failed notes model may
     // compile now instead of under the next note.
     ref.read(capturedSpeechPublisherProvider).retryNotesModelIfFailed();
@@ -170,7 +179,45 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
     }
     _reportCaptureFinished(hadText: hadText);
     _clearChatForNoteTransition();
+    // set_attention(conversing) follows and ends it on the agent.
+    _finishCloudNote(tellAgent: false);
     _celebrateNoteEnd(wasLive: wasLive);
+  }
+
+  /// Hybrid: closes the note's live words, if the agent sent any, and gives
+  /// the "+XP" once it is known that someone spoke.
+  void _finishCloudNote({required bool tellAgent}) {
+    final words = ref.read(cloudNoteLiveProvider).finish(tellAgent: tellAgent);
+    if (words == null) {
+      return;
+    }
+    ref
+        .read(chatOverlayNotifierProvider.notifier)
+        .clearForNoteTakingTransition();
+    unawaited(
+      words.then((heard) {
+        if (!heard || !ref.mounted) {
+          return;
+        }
+        ref
+            .read(xpBurstProvider.notifier)
+            .trigger(source: XpBurstSource.capture);
+        ref
+            .read(npcChallengeActivityReporterProvider)
+            .reportFinished(NpcChallengeTrigger.capture);
+      }),
+    );
+  }
+
+  /// Hybrid note dropped (standby, session change): no "+XP", and the agent
+  /// stops so it does not keep using the quota.
+  void _dropCloudNote() {
+    final words = ref.read(cloudNoteLiveProvider).finish(tellAgent: true);
+    if (words != null) {
+      ref
+          .read(chatOverlayNotifierProvider.notifier)
+          .clearForNoteTakingTransition();
+    }
   }
 
   /// One "+XP" per finished note: a live note always has words (it only
@@ -198,7 +245,7 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
 
   /// A note that captured words may bring the nearest NPC (~1 min later).
   /// A live note always has words; a clip note only when a clip had text.
-  /// Without on-device speech the app cannot tell, so it does not report.
+  /// Without on-device speech [_finishCloudNote] reports it instead.
   void _reportCaptureFinished({required bool hadText}) {
     if (!hadText || !ref.mounted) {
       return;
@@ -261,6 +308,7 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
     unawaited(
       ref.read(capturedSpeechPublisherProvider).cancelLiveNote('standby'),
     );
+    _dropCloudNote();
     _clearChatForNoteTransition();
     try {
       final stt = ref.read(sttAudioServiceProvider.notifier);
@@ -394,6 +442,7 @@ mixin VasNoteTakingMixin on _$VoiceActivityService, VasStateMixin {
           .cancelLiveNote('note_cancelled'),
     );
     if (wasActive) {
+      _dropCloudNote();
       _clearChatForNoteTransition();
     }
     try {

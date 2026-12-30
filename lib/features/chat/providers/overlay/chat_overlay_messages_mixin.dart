@@ -25,11 +25,17 @@ mixin _ChatOverlayMessagesMixin
         return false;
       }
       return row.content.trim() == text &&
+          _sameCaptureSpeaker(row, message) &&
           message.timestamp.difference(row.timestamp).abs() <=
               _repeatedUserRowWindow;
     }
     return false;
   }
+
+  /// Two people in a note can say the same words in a row.
+  bool _sameCaptureSpeaker(ChatMessage a, ChatMessage b) =>
+      a.metadata?[ChatConstants.captureSpeakerKey] ==
+      b.metadata?[ChatConstants.captureSpeakerKey];
 
   @override
   void addMessage(ChatMessage message, {bool suppressNotification = false}) {
@@ -61,7 +67,8 @@ mixin _ChatOverlayMessagesMixin
           (message.isTyping == true || last.isTyping == true);
       if (!isDuplicateAssistantPlaceholder &&
           last.content == message.content &&
-          last.isUser == message.isUser) {
+          last.isUser == message.isUser &&
+          _sameCaptureSpeaker(last, message)) {
         return;
       }
     }
@@ -159,7 +166,12 @@ mixin _ChatOverlayMessagesMixin
   /// Streamed capture clip: paint Whisper's running text into the clip's
   /// live row (created on first text). The row carries the streaming flag, so
   /// it renders as a transcribing user bubble until the clip commits.
-  void updateCapturedSpeechLive(String liveId, String text) {
+  /// [speakerName] when the speaker is known before the words are final.
+  void updateCapturedSpeechLive(
+    String liveId,
+    String text, {
+    String? speakerName,
+  }) {
     final trimmed = text.trim();
     if (trimmed.isEmpty || _captureLiveCommitted.contains(liveId)) {
       return;
@@ -168,22 +180,27 @@ mixin _ChatOverlayMessagesMixin
     final idx = existingId == null
         ? -1
         : state.messages.indexWhere((m) => m.id == existingId);
+    final metadata = <String, dynamic>{
+      ChatConstants.userTranscriptStreamingKey: true,
+      ChatConstants.captureSpeakerKey: ?speakerName,
+    };
     if (idx < 0) {
       final message = ChatMessage(
         content: trimmed,
         isUser: true,
-        metadata: const {ChatConstants.userTranscriptStreamingKey: true},
+        metadata: metadata,
       );
       _captureLiveMessageIds[liveId] = message.id;
       addMessage(message, suppressNotification: true);
       return;
     }
     final existing = state.messages[idx];
-    if (existing.content == trimmed) {
+    if (existing.content == trimmed &&
+        existing.metadata?[ChatConstants.captureSpeakerKey] == speakerName) {
       return;
     }
     final updated = List<ChatMessage>.from(state.messages);
-    updated[idx] = existing.copyWith(content: trimmed);
+    updated[idx] = existing.copyWith(content: trimmed, metadata: metadata);
     state = state.copyWith(messages: updated);
     _bumpChatOverlayStreamTick();
   }
@@ -196,6 +213,21 @@ mixin _ChatOverlayMessagesMixin
     if (messageId != null && !committed) {
       removeMessage(messageId);
     }
+  }
+
+  /// A speaker of the open note got their real name after their first rows
+  /// were drawn.
+  void renameCapturedSpeaker(String from, String to) {
+    final updated = [
+      for (final m in state.messages)
+        m.metadata?[ChatConstants.captureSpeakerKey] == from
+            ? m.copyWith(
+                metadata: {...?m.metadata, ChatConstants.captureSpeakerKey: to},
+              )
+            : m,
+    ];
+    state = state.copyWith(messages: updated);
+    _bumpChatOverlayStreamTick();
   }
 
   /// True while the list holds a memory-capture transcript (in memory only).
