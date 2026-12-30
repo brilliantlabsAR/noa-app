@@ -43,6 +43,12 @@ class NodeFieldKeys {
   static const String rows = 'rows';
   static const String endAction = 'endAction';
 
+  // Live Captions / Live Translator (also fontSize, rows, endAction, language)
+  static const String idleSeconds = 'idleSeconds';
+  static const String targetLanguage = 'targetLanguage';
+  static const String showOriginal = 'showOriginal';
+  static const String engine = 'engine';
+
   // HTTP
   static const String method = 'method';
   static const String url = 'url';

@@ -305,6 +305,7 @@ class HaloDeviceBus extends _$HaloDeviceBus {
         flag == DeviceProtocolFlags.showAvatarFlag ||
         flag == DeviceProtocolFlags.xpBurstFlag ||
         flag == DeviceProtocolFlags.teleprompterCursorFlag ||
+        flag == DeviceProtocolFlags.captionsScreenFlag ||
         flag == DeviceProtocolFlags.panXBaseFlag ||
         flag == DeviceProtocolFlags.panYBaseFlag) {
       return BleTrafficClass.displayLight;

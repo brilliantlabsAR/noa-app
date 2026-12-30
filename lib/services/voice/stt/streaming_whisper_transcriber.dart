@@ -42,6 +42,12 @@ class StreamingWhisperTranscriber {
   /// A live stream owns the open clip.
   bool get isActive => _session != null;
 
+  /// The live stream's closed segments (empty without one).
+  String get committedText => _session?.committedText ?? '';
+
+  /// The live stream's open tail (empty without one).
+  String get partialText => _session?.partialText ?? '';
+
   /// Open a stream seeded with [seed] (the clip captured so far). [onText]
   /// receives committed + partial text — only while this stream is current
   /// when [textWhileCurrentOnly], otherwise also during its final flush;

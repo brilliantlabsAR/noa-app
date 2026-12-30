@@ -515,14 +515,14 @@ mixin DeviceControllerProtocolOps on DeviceControllerAudioOps {
       _log.info("Click detected: ${type.name}");
       // A running Teleprompter step owns the button: next line or pause on a
       // press, finish on a long press.
-      if (ref.read(teleprompterActiveProvider)) {
+      if (ref.read(haloTextHoldProvider)) {
         if (type == ClickType.single || type == ClickType.long) {
           ref
-              .read(teleprompterControlProvider)
+              .read(haloTextControlProvider)
               .add(
                 type == ClickType.long
-                    ? TeleprompterControl.longPress
-                    : TeleprompterControl.press,
+                    ? HaloTextControl.longPress
+                    : HaloTextControl.press,
               );
           return;
         }

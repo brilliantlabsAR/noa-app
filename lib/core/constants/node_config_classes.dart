@@ -432,6 +432,84 @@ class PickFileNodeConfig extends NodeConfig {
   };
 }
 
+/// Configuration for Live Captions nodes. The editor's Live Captions section
+/// owns every field; the executor clamps them.
+class LiveCaptionsNodeConfig extends NodeConfig {
+  @override
+  List<String> get requiredFields => [];
+
+  @override
+  List<String> get optionalFields => [
+    NodeFieldKeys.language,
+    NodeFieldKeys.fontSize,
+    NodeFieldKeys.rows,
+    NodeFieldKeys.idleSeconds,
+    NodeFieldKeys.endAction,
+  ];
+
+  @override
+  Map<String, dynamic> get defaultValues => {
+    NodeFieldKeys.language: 'auto',
+    NodeFieldKeys.fontSize: 16,
+    NodeFieldKeys.rows: 3,
+    NodeFieldKeys.idleSeconds: 120,
+    NodeFieldKeys.endAction: TeleprompterEnd.clear.value,
+  };
+
+  @override
+  Map<String, Type> get fieldTypes => {
+    NodeFieldKeys.language: String,
+    NodeFieldKeys.fontSize: int,
+    NodeFieldKeys.rows: int,
+    NodeFieldKeys.idleSeconds: int,
+    NodeFieldKeys.endAction: String,
+  };
+
+  @override
+  Map<String, List<ValidationConstraint>> get validationConstraints => {
+    NodeFieldKeys.fontSize: [RangeConstraint(min: 8, max: 32)],
+    NodeFieldKeys.rows: [RangeConstraint(min: 2, max: 8)],
+    NodeFieldKeys.idleSeconds: [RangeConstraint(min: 30, max: 600)],
+    NodeFieldKeys.endAction: [EnumConstraint(TeleprompterEnd.values)],
+  };
+}
+
+/// Configuration for Live Translator nodes: Live Captions plus the
+/// translation fields.
+class LiveTranslatorNodeConfig extends LiveCaptionsNodeConfig {
+  @override
+  List<String> get optionalFields => [
+    ...super.optionalFields.where((f) => f != NodeFieldKeys.language),
+    NodeFieldKeys.sourceLanguage,
+    NodeFieldKeys.targetLanguage,
+    NodeFieldKeys.showOriginal,
+    NodeFieldKeys.engine,
+  ];
+
+  @override
+  Map<String, dynamic> get defaultValues => {
+    ...super.defaultValues..remove(NodeFieldKeys.language),
+    NodeFieldKeys.sourceLanguage: 'auto',
+    NodeFieldKeys.showOriginal: false,
+    NodeFieldKeys.engine: TranslationEngine.auto.value,
+  };
+
+  @override
+  Map<String, Type> get fieldTypes => {
+    ...super.fieldTypes..remove(NodeFieldKeys.language),
+    NodeFieldKeys.sourceLanguage: String,
+    NodeFieldKeys.targetLanguage: String,
+    NodeFieldKeys.showOriginal: bool,
+    NodeFieldKeys.engine: String,
+  };
+
+  @override
+  Map<String, List<ValidationConstraint>> get validationConstraints => {
+    ...super.validationConstraints,
+    NodeFieldKeys.engine: [EnumConstraint(TranslationEngine.values)],
+  };
+}
+
 /// Configuration for Teleprompter nodes. The editor's Teleprompter section
 /// owns follow / wpm / fontSize / rows / endAction; the executor clamps them.
 class TeleprompterNodeConfig extends NodeConfig {
@@ -689,6 +767,8 @@ class NodeConfigRegistry {
     NodeTypeIds.saveFile: SaveFileNodeConfig(),
     NodeTypeIds.pickFile: PickFileNodeConfig(),
     NodeTypeIds.teleprompter: TeleprompterNodeConfig(),
+    NodeTypeIds.liveCaptions: LiveCaptionsNodeConfig(),
+    NodeTypeIds.liveTranslator: LiveTranslatorNodeConfig(),
     NodeTypeIds.noaAi: NoaAiNodeConfig(),
     NodeTypeIds.aiImageEdit: AiImageEditNodeConfig(),
     NodeTypeIds.playMedia: PlayMediaNodeConfig(),

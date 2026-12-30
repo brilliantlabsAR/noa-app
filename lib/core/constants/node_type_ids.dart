@@ -84,6 +84,13 @@ class NodeTypeIds {
   /// button. Owns its own mic and on-device speech-to-text.
   static const String teleprompter = 'teleprompter';
 
+  /// What people nearby say, as text on Halo, live. Owns its own mic and
+  /// on-device speech-to-text.
+  static const String liveCaptions = 'liveCaptions';
+
+  /// Live Captions plus a translation of each finished sentence.
+  static const String liveTranslator = 'liveTranslator';
+
   /// Primary cloud AI nodes — user-facing; legacy types fold into these.
   static const List<String> primaryCloudAi = [noaAi, aiImageEdit];
 
@@ -114,5 +121,7 @@ class NodeTypeIds {
     transcribe,
     pickFile,
     teleprompter,
+    liveCaptions,
+    liveTranslator,
   ];
 }

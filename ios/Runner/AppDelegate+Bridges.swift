@@ -61,6 +61,13 @@ extension AppDelegate {
     storageSpaceBridge = bridge
   }
 
+  func setupOnDeviceTranslationBridge(messenger: FlutterBinaryMessenger) {
+    guard onDeviceTranslationBridge == nil else { return }
+    let bridge = OnDeviceTranslationBridge()
+    bridge.register(with: messenger)
+    onDeviceTranslationBridge = bridge
+  }
+
   func setupHeadingMonitor(messenger: FlutterBinaryMessenger) {
     guard headingMonitor == nil else { return }
     let monitor = HeadingMonitor()

@@ -86,6 +86,8 @@ extension on SimpleProgramExecutor {
         return true;
 
       case NodeTypeIds.teleprompter:
+      case NodeTypeIds.liveCaptions:
+      case NodeTypeIds.liveTranslator:
         return true;
 
       case NodeTypeIds.tts:
@@ -175,6 +177,10 @@ extension on SimpleProgramExecutor {
 
       case NodeTypeIds.teleprompter:
         return _executeTeleprompter(node, context, cancelToken);
+
+      case NodeTypeIds.liveCaptions:
+      case NodeTypeIds.liveTranslator:
+        return _executeLiveCaptions(node, cancelToken);
 
       case NodeTypeIds.playMedia:
         return _executePlayMedia(node, context);

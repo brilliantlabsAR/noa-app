@@ -8,7 +8,7 @@ import 'package:noa/core/theme/app_colors.dart';
 import 'package:noa/core/theme/app_typography.dart';
 import 'package:noa/features/programs/constants/guided_ui_strings.dart';
 import 'package:noa/features/programs/providers/teleprompter_live_provider.dart';
-import 'package:noa/services/teleprompter/teleprompter_active_provider.dart';
+import 'package:noa/services/halo_text_hold.dart';
 import 'package:noa/services/teleprompter/teleprompter_layout.dart';
 
 /// The running Teleprompter step in the run popup: the text with the same
@@ -41,8 +41,8 @@ class TeleprompterLiveCard extends ConsumerWidget {
       fontSize: 11,
     ).copyWith(color: AppColors.textSecondary(context));
 
-    void send(TeleprompterControl control) =>
-        ref.read(teleprompterControlProvider).add(control);
+    void send(HaloTextControl control) =>
+        ref.read(haloTextControlProvider).add(control);
 
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -89,7 +89,7 @@ class TeleprompterLiveCard extends ConsumerWidget {
                   ),
                 ),
                 FilledButton(
-                  onPressed: () => send(TeleprompterControl.keepGoing),
+                  onPressed: () => send(HaloTextControl.keepGoing),
                   child: const Text(GuidedUiStrings.teleprompterKeepGoing),
                 ),
               ],
@@ -115,7 +115,7 @@ class TeleprompterLiveCard extends ConsumerWidget {
             children: [
               if (live.mode == TeleprompterMode.pace)
                 OutlinedButton.icon(
-                  onPressed: () => send(TeleprompterControl.togglePause),
+                  onPressed: () => send(HaloTextControl.togglePause),
                   icon: Icon(
                     live.paused
                         ? Icons.play_arrow_rounded
@@ -130,12 +130,12 @@ class TeleprompterLiveCard extends ConsumerWidget {
                 )
               else
                 OutlinedButton.icon(
-                  onPressed: () => send(TeleprompterControl.nextLine),
+                  onPressed: () => send(HaloTextControl.nextLine),
                   icon: const Icon(Icons.keyboard_double_arrow_down, size: 18),
                   label: const Text(GuidedUiStrings.teleprompterNextLine),
                 ),
               OutlinedButton.icon(
-                onPressed: () => send(TeleprompterControl.finish),
+                onPressed: () => send(HaloTextControl.finish),
                 icon: const Icon(Icons.check_rounded, size: 18),
                 label: const Text(GuidedUiStrings.teleprompterFinish),
               ),

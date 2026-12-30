@@ -288,6 +288,30 @@ enum TeleprompterEnd {
   final String value;
 }
 
+/// Where a Live Translator step translates.
+enum TranslationEngine {
+  /// The phone when it has the language pair, else the cloud.
+  auto('auto'),
+
+  /// On the phone only.
+  device('device'),
+
+  /// Noa's cloud (uses the daily quota).
+  cloud('cloud');
+
+  const TranslationEngine(this.value);
+  final String value;
+
+  static TranslationEngine fromValue(Object? value) {
+    for (final engine in values) {
+      if (engine.value == value) {
+        return engine;
+      }
+    }
+    return auto;
+  }
+}
+
 enum FileFormat {
   bytes('bytes'),
   jpeg('jpeg'),

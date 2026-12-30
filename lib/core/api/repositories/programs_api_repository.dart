@@ -280,6 +280,32 @@ class ProgramsApiRepository {
     }
   }
 
+  /// Live Translator cloud translation of one sentence. The server uses the
+  /// stored node's targetLanguage; [sourceLanguage] is `auto` or a code.
+  /// Returns `{translation, sourceLanguage, seq}`.
+  Future<Map<String, dynamic>> translateText({
+    required String programId,
+    required String nodeId,
+    required String text,
+    required String sourceLanguage,
+    required int seq,
+  }) async {
+    final response = await _apiClient.post<Map<String, dynamic>>(
+      ApiEndpoints.programNodeTranslate(programId, nodeId),
+      data: {'text': text, 'sourceLanguage': sourceLanguage, 'seq': seq},
+      options: Options(
+        sendTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 15),
+      ),
+    );
+    switch (response) {
+      case ApiSuccess(:final data):
+        return data;
+      case ApiError(:final exception):
+        throw exception;
+    }
+  }
+
   Future<Map<String, dynamic>> createConnection({
     required String programId,
     required String userId,

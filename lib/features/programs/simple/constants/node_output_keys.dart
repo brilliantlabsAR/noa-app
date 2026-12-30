@@ -45,6 +45,13 @@ class NodeOutputKeys {
   static const String durationMs = 'durationMs';
   static const String wpm = 'wpm';
 
+  // ── Live Captions / Live Translator ───────────────────────────────────────
+  static const String wordCount = 'wordCount';
+  static const String language = 'language';
+  static const String translation = 'translation';
+  static const String sentenceCount = 'sentenceCount';
+  static const String sourceLanguage = 'sourceLanguage';
+
   // ── Pick File ─────────────────────────────────────────────────────────────
   static const String fileText = 'fileText';
   static const String fileName = 'fileName';

@@ -198,6 +198,12 @@ String? _activityFor(SimpleNode node) {
   if (node.type == NodeTypeIds.teleprompter) {
     return 'Teleprompter on…';
   }
+  if (node.type == NodeTypeIds.liveCaptions) {
+    return 'Captions on…';
+  }
+  if (node.type == NodeTypeIds.liveTranslator) {
+    return 'Translating…';
+  }
   if (node.type == NodeTypeIds.caption) {
     return 'Describing…';
   }

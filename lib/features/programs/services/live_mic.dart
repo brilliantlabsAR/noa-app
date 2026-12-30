@@ -8,17 +8,18 @@ import 'package:noa/core/providers/glassless_mode_provider.dart';
 import 'package:noa/features/audio/lc3/lc3_decoder_provider.dart';
 import 'package:noa/services/voice_activity_service.dart';
 
-final _log = Logger('TeleprompterMic');
+final _log = Logger('LiveMic');
 
-/// Live 16 kHz mono PCM for a Teleprompter step.
+/// Live 16 kHz mono PCM for a live text step (Teleprompter, Live Captions,
+/// Live Translator).
 ///
 /// Halo: the LC3 stream Halo already sends while Noa listens (light on the
 /// link, unlike Record Audio's raw PCM). Phone: the voice session's phone
 /// mic in Phone mode, else an own recorder; a second recorder on the same
 /// mic would stop the first. Wake word / voice detection inference is paused
 /// for the step so reading "Hey Noa" in a script does not start a turn.
-class TeleprompterMic {
-  TeleprompterMic(this._ref);
+class LiveMic {
+  LiveMic(this._ref);
 
   final Ref _ref;
 

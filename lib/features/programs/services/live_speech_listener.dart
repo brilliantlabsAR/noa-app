@@ -5,23 +5,26 @@ import 'package:logging/logging.dart';
 import 'package:noa/core/utils/qlip_infer_audio_input.dart';
 import 'package:noa/features/ai_models/ai_models.dart';
 import 'package:noa/features/bluetooth/providers/bluetooth_controller.dart';
-import 'package:noa/features/programs/services/teleprompter/teleprompter_mic.dart';
+import 'package:noa/features/programs/services/live_mic.dart';
 import 'package:noa/services/halo_device_bus.dart';
 import 'package:noa/services/voice/stt/streaming_whisper_transcriber.dart';
 import 'package:qlip_sdk/qlip_sdk.dart';
 
-/// The voice side of a Teleprompter step: live mic PCM into on-device voice
-/// detection (Silero, one call per 32 ms frame) and streaming Whisper.
-/// Reports every frame (voiced or not) and every running-text update.
-class TeleprompterListener {
-  TeleprompterListener(
+/// The voice side of a live text step (Teleprompter, Live Captions, Live
+/// Translator): live mic PCM into on-device voice detection (Silero, one call
+/// per 32 ms frame) and streaming Whisper. Reports every frame (voiced or
+/// not) and every running-text update; [committedText] / [partialText] split
+/// that text into closed segments and the open tail.
+class LiveSpeechListener {
+  LiveSpeechListener(
     this._ref, {
     required this.onHalo,
     required this.onVoiceFrame,
     required this.onText,
+    this.language,
   });
 
-  static final _log = Logger('Teleprompter');
+  static final _log = Logger('LiveSpeech');
   static const int frameMs = 32;
   static const int _frameSamples = 512;
 
@@ -33,7 +36,16 @@ class TeleprompterListener {
   final void Function(bool voiced) onVoiceFrame;
   final void Function(String text) onText;
 
-  TeleprompterMic? _mic;
+  /// Whisper language code; null = the user's voice language.
+  final String? language;
+
+  /// Closed segments so far (final text).
+  String get committedText => _whisper?.committedText ?? '';
+
+  /// The open tail Whisper is still re-transcribing.
+  String get partialText => _whisper?.partialText ?? '';
+
+  LiveMic? _mic;
   StreamingWhisperTranscriber? _whisper;
   final List<double> _buffer = [];
   bool _busy = false;
@@ -46,7 +58,8 @@ class TeleprompterListener {
     final registry = _ref.read(modelRegistryProvider.notifier);
     final whisper = StreamingWhisperTranscriber(
       ensureWhisperReady: registry.ensureWhisperReadyForInference,
-      language: () => _ref.read(currentVoiceLanguageProvider).whisperCode,
+      language: () =>
+          language ?? _ref.read(currentVoiceLanguageProvider).whisperCode,
       isMounted: () => _running,
     );
     _whisper = whisper;
@@ -58,10 +71,10 @@ class TeleprompterListener {
         }
       },
       onUnavailable: (reason) {
-        _log.warning('[Teleprompter] speech stream unavailable: $reason');
+        _log.warning('[LiveSpeech] speech stream unavailable: $reason');
       },
     );
-    final mic = TeleprompterMic(_ref);
+    final mic = LiveMic(_ref);
     _mic = mic;
     await mic.start(onHalo: onHalo, onPcm: _onPcm);
     if (onHalo) {
@@ -83,13 +96,13 @@ class TeleprompterListener {
     if (!_running || _samples > 0) {
       return;
     }
-    _log.info('[Teleprompter] no Halo audio after 2 s — starting the Halo mic');
+    _log.info('[LiveSpeech] no Halo audio after 2 s — starting the Halo mic');
     try {
       await _ref
           .read(haloDeviceBusProvider.notifier)
           .startListening(_ref.read(connectedBluetoothDeviceProvider));
     } catch (e) {
-      _log.warning('[Teleprompter] startListening failed: $e');
+      _log.warning('[LiveSpeech] startListening failed: $e');
     }
   }
 
@@ -140,7 +153,7 @@ class TeleprompterListener {
           (result.firstOrNull?['probability'] as num?)?.toDouble() ?? 0.0;
       return prob >= PipelineConfig.vadThreshold;
     } catch (e) {
-      _log.warning('[Teleprompter] VAD infer failed: $e');
+      _log.warning('[LiveSpeech] VAD infer failed: $e');
       return false;
     }
   }

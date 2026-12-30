@@ -149,6 +149,11 @@ class ApiEndpoints {
   static String programNodeExecute(String programId, String nodeId) =>
       '/api/programs/$programId/nodes/$nodeId/execute/';
 
+  /// Live Translator: one finished sentence, translated with the stored
+  /// node's target language.
+  static String programNodeTranslate(String programId, String nodeId) =>
+      '/api/programs/$programId/nodes/$nodeId/translate/';
+
   static String programConnections(String programId) =>
       '/api/programs/$programId/connections/';
 

@@ -23,6 +23,8 @@ const backendProgramNodeTypes = [
   'transcribe',
   'pickFile',
   'teleprompter',
+  'liveCaptions',
+  'liveTranslator',
 ];
 
 void main() {

@@ -21,6 +21,7 @@ import 'package:noa/features/programs/simple/components/node_models.dart';
 import 'package:noa/features/programs/simple/simple_graph.dart';
 import 'package:noa/features/programs/simple/simple_graph_provider.dart';
 import 'package:noa/features/programs/guided/widgets/guided_node_output_panel.dart';
+import 'package:noa/features/programs/guided/widgets/live_captions_setup_section.dart';
 import 'package:noa/features/programs/guided/widgets/teleprompter_setup_section.dart';
 import 'package:noa/features/programs/guided/widgets/webhook_trigger_setup_section.dart';
 import 'package:noa/features/programs/services/program_run_preparer.dart';
@@ -466,18 +467,31 @@ class _GuidedNodeDetailScreenState extends ConsumerState<GuidedNodeDetailScreen>
                         onFieldChanged: _onFieldChanged,
                       ),
 
-                    NodeFieldBuilder(
-                      node: tempNode,
-                      onFieldChanged: _onFieldChanged,
-                      autoSave: true,
-                      programId: widget.programId,
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      showValidationLabels: false,
-                      showOptionalValidators: false,
-                      showInlineSuffixValidators: false,
-                      showDefaultHints: false,
-                      compactTypography: true,
-                    ),
+                    if (widget.node.type == NodeTypeIds.liveCaptions ||
+                        widget.node.type == NodeTypeIds.liveTranslator)
+                      LiveCaptionsSetupSection(
+                        translator:
+                            widget.node.type == NodeTypeIds.liveTranslator,
+                        initialConfig: _workingConfig,
+                        onFieldChanged: _onFieldChanged,
+                      ),
+
+                    // Live Captions / Translator settings all live in their
+                    // own section above.
+                    if (widget.node.type != NodeTypeIds.liveCaptions &&
+                        widget.node.type != NodeTypeIds.liveTranslator)
+                      NodeFieldBuilder(
+                        node: tempNode,
+                        onFieldChanged: _onFieldChanged,
+                        autoSave: true,
+                        programId: widget.programId,
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        showValidationLabels: false,
+                        showOptionalValidators: false,
+                        showInlineSuffixValidators: false,
+                        showDefaultHints: false,
+                        compactTypography: true,
+                      ),
 
                     // Extra space so the last field can scroll clear of the
                     // sticky Apply bar after ensureVisible.

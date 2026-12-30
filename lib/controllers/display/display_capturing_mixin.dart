@@ -21,7 +21,7 @@ mixin _DisplayCapturingMixin on _$DisplayController, _DisplayStateMixin {
       );
       return showNoteTakingCapturing();
     }
-    if (ref.read(teleprompterActiveProvider)) {
+    if (ref.read(haloTextHoldProvider)) {
       _log.info(
         '[Display] enterCapturingState skipped — Teleprompter owns Halo',
       );
@@ -346,7 +346,7 @@ mixin _DisplayCapturingMixin on _$DisplayController, _DisplayStateMixin {
       );
       return;
     }
-    if (ref.read(teleprompterActiveProvider)) {
+    if (ref.read(haloTextHoldProvider)) {
       _log.fine(
         'restoreCapturingHintNonBlocking($reason): Teleprompter owns Halo — skip',
       );

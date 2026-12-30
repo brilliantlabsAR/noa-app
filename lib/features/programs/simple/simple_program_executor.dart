@@ -25,6 +25,7 @@ import 'package:noa/core/utils/vlm_capability.dart';
 import 'package:noa/features/ai_models/models/model_constants.dart';
 import 'package:noa/features/ai_models/models/model_id.dart';
 import 'package:noa/features/ai_models/models/pipeline_config.dart';
+import 'package:noa/features/ai_models/models/voice_language.dart';
 import 'package:noa/features/ai_models/providers/model_registry_notifier.dart';
 import 'package:noa/features/ai_models/providers/voice_language_provider.dart';
 import 'package:noa/features/profile/providers/profile_provider.dart';
@@ -39,6 +40,7 @@ import 'package:noa/features/programs/notifications/miniapp_webhook_received.dar
 import 'package:noa/features/programs/providers/program_provider.dart';
 import 'package:noa/features/programs/providers/program_run_status_provider.dart';
 import 'package:noa/features/programs/services/teleprompter/teleprompter_session.dart';
+import 'package:noa/features/programs/services/captions/live_captions_session.dart';
 import 'package:noa/features/programs/services/halo_step_needs.dart';
 import 'package:noa/features/programs/services/program_run_reporter.dart';
 import 'package:noa/features/programs/utils/mini_app_http_guard.dart';
@@ -78,6 +80,7 @@ part 'program_executor/executor_context.dart';
 part 'program_executor/executor_failures.dart';
 part 'program_executor/executor_teleprompter.dart';
 part 'program_executor/executor_http.dart';
+part 'program_executor/executor_live_captions.dart';
 part 'program_executor/executor_play_media.dart';
 part 'program_executor/executor_routing.dart';
 part 'program_executor/executor_session.dart';
@@ -1367,6 +1370,8 @@ class SimpleProgramExecutor {
       'saveFile': 'local-data',
       'pickFile': 'local-data',
       'teleprompter': 'local-device',
+      'liveCaptions': 'local-device',
+      'liveTranslator': 'local-device',
 
       // Local network / integrations
       'httpApi': 'local-network',

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:noa/controllers/display_controller.dart';
 import 'package:noa/features/bluetooth/providers/bluetooth_controller.dart';
-import 'package:noa/services/teleprompter/teleprompter_active_provider.dart';
+import 'package:noa/services/halo_text_hold.dart';
 import 'package:noa/services/teleprompter/teleprompter_halo_sender.dart';
 import 'package:noa/services/teleprompter/teleprompter_script.dart';
 import 'package:noa/services/halo_device_bus.dart';
@@ -43,7 +43,7 @@ class TeleprompterHaloLink {
   /// the speech layout over the text) and lays the text out at [word].
   Future<void> open(BrilliantDevice device, int word) async {
     _word = word;
-    _ref.read(teleprompterActiveProvider.notifier).setActive(true);
+    _ref.read(haloTextHoldProvider.notifier).setActive(true);
     final standby = _ref.read(standbyCoordinatorProvider.notifier);
     if (standby.isInStandby) {
       await standby.exitStandbyForUserInteraction();
@@ -79,7 +79,7 @@ class TeleprompterHaloLink {
         await sender.close();
       }
     }
-    _ref.read(teleprompterActiveProvider.notifier).setActive(false);
+    _ref.read(haloTextHoldProvider.notifier).setActive(false);
     _ref
         .read(displayControllerProvider.notifier)
         .invalidateLayoutCache(reason: 'teleprompter-end');

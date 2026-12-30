@@ -25,10 +25,10 @@ class _TeleprompterRun {
 
   TeleprompterHaloLink? _halo;
   TeleprompterAligner? _aligner;
-  TeleprompterListener? _listener;
-  TeleprompterMic? _voiceHold;
+  LiveSpeechListener? _listener;
+  LiveMic? _voiceHold;
   Timer? _paceTimer;
-  StreamSubscription<TeleprompterControl>? _controls;
+  StreamSubscription<HaloTextControl>? _controls;
 
   bool _finishRequested = false;
   bool _warned = false;
@@ -71,10 +71,7 @@ class _TeleprompterRun {
         notice: _notice,
       ),
     );
-    _controls = _ref
-        .read(teleprompterControlProvider)
-        .stream
-        .listen(_onControl);
+    _controls = _ref.read(haloTextControlProvider).stream.listen(_onControl);
 
     var completed = false;
     try {
@@ -90,7 +87,7 @@ class _TeleprompterRun {
       }
       if (_mode == TeleprompterMode.voice) {
         _aligner = TeleprompterAligner(_script);
-        final listener = TeleprompterListener(
+        final listener = LiveSpeechListener(
           _ref,
           onHalo: _onHalo,
           onVoiceFrame: _onVoiceFrame,
@@ -100,7 +97,7 @@ class _TeleprompterRun {
         await listener.start();
       } else {
         // Not listening, but "Hey Noa" must not start a turn over the text.
-        _voiceHold = TeleprompterMic(_ref)..holdVoice();
+        _voiceHold = LiveMic(_ref)..holdVoice();
         if (_mode == TeleprompterMode.pace) {
           _startPace();
         }
@@ -176,7 +173,7 @@ class _TeleprompterRun {
     if (voiced) {
       _lastActive = _clock.elapsed;
     }
-    if (_cursor.onVad(voiced: voiced, frameMs: TeleprompterListener.frameMs)) {
+    if (_cursor.onVad(voiced: voiced, frameMs: LiveSpeechListener.frameMs)) {
       _push();
     }
   }
@@ -189,24 +186,24 @@ class _TeleprompterRun {
     }
   }
 
-  void _onControl(TeleprompterControl control) {
+  void _onControl(HaloTextControl control) {
     _lastActive = _clock.elapsed;
     switch (control) {
-      case TeleprompterControl.press:
+      case HaloTextControl.press:
         if (_mode == TeleprompterMode.pace) {
           _togglePause();
         } else {
           _nextLine();
         }
-      case TeleprompterControl.nextLine:
+      case HaloTextControl.nextLine:
         _nextLine();
-      case TeleprompterControl.togglePause:
+      case HaloTextControl.togglePause:
         _togglePause();
-      case TeleprompterControl.longPress:
-      case TeleprompterControl.finish:
+      case HaloTextControl.longPress:
+      case HaloTextControl.finish:
         _log.info('[Teleprompter] finished by the user');
         _finishRequested = true;
-      case TeleprompterControl.keepGoing:
+      case HaloTextControl.keepGoing:
         break;
     }
   }

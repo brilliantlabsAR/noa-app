@@ -200,6 +200,119 @@ abstract final class GuidedUiStrings {
   static const String teleprompterNoText =
       'Teleprompter has no text. Type it, or pick a step that makes text.';
 
+  // ── Live Captions / Live Translator ───────────────────────────────────────
+
+  static const String liveCaptionsBusy =
+      'Live Captions is already running. Finish it first.';
+  static const String liveCaptionsNoSpeech =
+      'Live Captions needs on-device speech-to-text, which this phone does '
+      'not have.';
+  static const String liveCaptionsModelNotReady =
+      'The speech model is still getting ready. Try again in a moment.';
+  static const String liveTranslatorOnPhone =
+      'Translating on your phone: free, and works offline.';
+  static const String liveTranslatorDownloading =
+      'Downloading the languages to translate on your phone. Noa translates '
+      'in the cloud until they are ready.';
+  static const String liveTranslatorDownloadingPhoneOnly =
+      'Downloading the languages to translate on your phone. Sentences show '
+      'untranslated until they are ready.';
+  static const String liveTranslatorAddInSettings =
+      'The languages are not on this iPhone yet: tap Download in the step '
+      'settings. Noa translates in the cloud for now.';
+  static const String liveTranslatorAddInSettingsPhoneOnly =
+      'The languages are not on this iPhone yet: tap Download in the step '
+      'settings. Sentences show untranslated until then.';
+  static const String liveTranslatorNeedsNewerIos =
+      'Translating on iPhone needs iOS 26 or later, so sentences show '
+      'untranslated. Choose Auto or Cloud to translate them.';
+  static const String liveTranslatorNoSpace =
+      'Not enough free space to download the languages (about 30 MB each), '
+      'so Noa translates in the cloud.';
+  static const String liveTranslatorNoSpacePhoneOnly =
+      'Not enough free space to download the languages (about 30 MB each), '
+      'so sentences show untranslated.';
+  static const String liveTranslatorDownloadFailed =
+      'Could not download the languages, so Noa translates in the cloud.';
+  static const String liveTranslatorDownloadFailedPhoneOnly =
+      'Could not download the languages, so sentences show untranslated. '
+      'Check your connection and try again.';
+  static const String liveTranslatorPhoneCannot =
+      'This phone cannot translate these languages, so sentences show '
+      'untranslated. Choose Auto or Cloud to translate them.';
+  static const String liveTranslatorQuota =
+      'Daily limit reached: showing captions without translation.';
+  static String liveCaptionsClosingIn(int seconds) =>
+      'Nobody has spoken for a while. Closing in $seconds s.';
+  static const String liveCaptionsOnHalo =
+      'Also on your glasses (Halo shows Latin letters only). Hold the Halo '
+      'button to finish.';
+  static const String liveCaptionsOnPhone =
+      'Showing here because Halo is not connected.';
+  static const String liveCaptionsWaiting = 'Listening…';
+  static const String liveCaptionsLanguage = 'Spoken language';
+  static const String liveCaptionsSourceLanguage = 'They speak';
+  static const String liveCaptionsTargetLanguage = 'Translate into';
+  static const String liveCaptionsAuto = 'Same as my voice language';
+  static const String liveCaptionsPickTheirLanguage = 'Pick their language';
+  static const String liveTranslatorNeedsLanguage =
+      'Choose the language they speak in this step first.';
+  static const String liveTranslatorSameLanguage =
+      'They speak the language you translate into. Choose a different one, '
+      'or use Live Captions.';
+  static String liveCaptionsIdle(int seconds) =>
+      'Close after ${seconds >= 60 && seconds % 60 == 0 ? '${seconds ~/ 60} min' : '$seconds s'} of silence';
+  static const String liveCaptionsShowOriginal =
+      'Show the original under each translation';
+  static const String liveCaptionsEngine = 'Translate on';
+  static const String liveCaptionsEngineAuto = 'Auto';
+  static const String liveCaptionsEnginePhone = 'Phone';
+  static const String liveCaptionsEngineCloud = 'Cloud';
+  static const String liveCaptionsEngineAutoHint =
+      'Translates on your phone when the languages are on it (free, works '
+      'offline), else in the cloud (uses your daily limit).';
+  static const String liveCaptionsEngineAutoHintIos =
+      'Translates on your iPhone when the languages are on it (free, works '
+      'offline), else in the cloud (uses your daily limit).';
+  static const String liveCaptionsEnginePhoneHint =
+      'Free and works offline; nothing leaves your phone. Until the '
+      'languages are on it, sentences show untranslated.';
+  static const String liveCaptionsEnginePhoneHintIos =
+      'Free and works offline; nothing leaves your iPhone. Until the '
+      'languages are on it, sentences show untranslated.';
+  static const String phoneLanguagesChecking = 'Checking this phone…';
+  static const String phoneLanguagesReady =
+      'Languages are on this phone: translates offline.';
+  static const String phoneLanguagesDownloading =
+      'Downloading the languages to this phone (about 30 MB each)…';
+  static const String phoneLanguagesNotDownloaded =
+      'Not on this iPhone yet. Download them once to translate offline.';
+  static const String phoneLanguagesDownload = 'Download';
+  static const String phoneLanguagesNoSpace =
+      'Not enough free space to download the languages (about 30 MB each).';
+  static const String phoneLanguagesFailed =
+      'Could not download the languages.';
+  static const String phoneLanguagesRetry = 'Try again';
+  static const String phoneLanguagesUnsupported =
+      'This phone cannot translate between these languages.';
+  static const String phoneLanguagesNeedsNewerOs =
+      'Translating on iPhone needs iOS 26 or later.';
+  static const String liveCaptionsEngineCloudHint =
+      "Translated by Noa's server. Uses your daily limit and needs internet.";
+  static const String liveCaptionsNonLatin =
+      'Halo shows Latin letters only, so this language shows on your phone, '
+      'not the glasses.';
+  static const String liveCaptionsHint =
+      'Speech stays on your phone. Halo shows "CC" while it listens. Hold the '
+      'Halo button to finish; it also closes by itself after the quiet time '
+      'below.';
+  static const String liveCaptionsKeep =
+      'Keep the last lines on Halo at the end';
+  static const String liveCaptionsSample =
+      'Hi! Are you coming to the market later? We could get lunch after.';
+  static const String liveCaptionsSampleTranslation =
+      'Hola, vienes al mercado luego? Podemos comer despues.';
+
   // ── Teleprompter ───────────────────────────────────────────────────────────
 
   static const String teleprompterMovesWith = 'Moves with';
