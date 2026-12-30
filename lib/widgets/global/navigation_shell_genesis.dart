@@ -27,7 +27,6 @@ extension on _NavigationShellState {
     if (tutorial.isFullyDone || !profile.shouldShowTutorialOnboarding) {
       _maybeStartQueuedGenesisHatchIfReady();
       _maybeAutostartGenesisQuestionnaire();
-      _maybeStartNamePrompt();
       return;
     }
 
@@ -65,25 +64,6 @@ extension on _NavigationShellState {
     }
 
     _maybeAutostartGenesisQuestionnaire();
-  }
-
-  /// A player whose name was cleared: the avatar asks for a new one, once per
-  /// app run, only when nothing else is on screen.
-  void _maybeStartNamePrompt() {
-    if (!mounted) {
-      return;
-    }
-    if (ref.read(activeOverlayKindProvider) != ActiveOverlayKind.none) {
-      return;
-    }
-    if (ref.read(settingsOverlayOpenProvider)) {
-      return;
-    }
-    if (ref.read(chatOverlayNotifierProvider).state !=
-        ChatOverlayState.hidden) {
-      return;
-    }
-    ref.read(namePromptNotifierProvider.notifier).maybeStart();
   }
 
   /// Q1–Q4 for first-run and legacy onboarded accounts that never finished Genesis.

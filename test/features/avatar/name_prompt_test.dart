@@ -127,29 +127,33 @@ void main() {
       return container;
     }
 
-    test('asks once per run, and not a player who has a name', () {
-      fakeAsync((async) {
-        final named = make(_named, _FakeManager([]));
-        named.read(profileProvider);
-        async.flushMicrotasks();
-        expect(
-          named.read(namePromptNotifierProvider.notifier).maybeStart(),
-          isFalse,
-        );
+    test(
+      'opens on a tap, again after a close, and not for a player with a name',
+      () {
+        fakeAsync((async) {
+          final named = make(_named, _FakeManager([]));
+          named.read(profileProvider);
+          async.flushMicrotasks();
+          expect(
+            named.read(namePromptNotifierProvider.notifier).start(),
+            isFalse,
+          );
 
-        final c = make(_withName(''), _FakeManager([]));
-        c.read(profileProvider);
-        async.flushMicrotasks();
-        final notifier = c.read(namePromptNotifierProvider.notifier);
-        expect(notifier.maybeStart(), isTrue);
-        expect(
-          c.read(namePromptNotifierProvider).question,
-          InteractionConstants.namePromptQuestion,
-        );
-        notifier.dismiss();
-        expect(notifier.maybeStart(), isFalse);
-      });
-    });
+          final c = make(_withName(''), _FakeManager([]));
+          c.read(profileProvider);
+          async.flushMicrotasks();
+          final notifier = c.read(namePromptNotifierProvider.notifier);
+          expect(notifier.start(), isTrue);
+          expect(
+            c.read(namePromptNotifierProvider).question,
+            InteractionConstants.namePromptQuestion,
+          );
+          expect(notifier.start(), isFalse);
+          notifier.dismiss();
+          expect(notifier.start(), isTrue);
+        });
+      },
+    );
 
     test('a refused name asks again, a good one is saved and closes', () {
       fakeAsync((async) {
@@ -161,7 +165,7 @@ void main() {
         c.read(profileProvider);
         async.flushMicrotasks();
         final notifier = c.read(namePromptNotifierProvider.notifier);
-        notifier.maybeStart();
+        notifier.start();
 
         notifier.submitAnswer('Bad Name');
         async.flushMicrotasks();
@@ -194,7 +198,7 @@ void main() {
         c.read(profileProvider);
         async.flushMicrotasks();
         final notifier = c.read(namePromptNotifierProvider.notifier);
-        notifier.maybeStart();
+        notifier.start();
         notifier.submitAnswer('Bramble');
         notifier.dismiss();
         async.elapse(NamePromptNotifier.playerAnswerWindup);

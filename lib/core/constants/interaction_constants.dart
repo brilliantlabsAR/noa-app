@@ -27,6 +27,13 @@ class InteractionConstants {
 
   // ── Name prompt (player whose name was cleared) ──────────────────────────
 
+  /// Callout over the avatar of a player with no name; a tap opens the prompt.
+  static const String namePromptCallout = 'I need\na name!';
+
+  /// Its row in the centre list, when other events wait too.
+  static const String namePromptEventTitle = 'NAME';
+  static const String namePromptEventSubtitle = 'Your avatar needs a name';
+
   /// The avatar asks a player with no name for a new one.
   static const String namePromptQuestion =
       'Something happened to my name. What should you call me?';
