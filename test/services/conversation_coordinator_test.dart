@@ -1114,6 +1114,39 @@ void main() {
       });
     });
 
+    test('a goodbye end stays closed until a new conversation starts', () {
+      fakeAsync((async) {
+        final c = makeContainer();
+        initCoordinator(c);
+        driveAgentSpeaking(c, async, true);
+        coord(c).endAfterGoodbye(reason: 'user_goodbye');
+        expect(coord(c).endedByGoodbye, isFalse);
+        driveAgentSpeaking(c, async, false);
+        async.elapse(ConversationCoordinator.goodbyeSettle);
+        expect(coord(c).endedByGoodbye, isTrue);
+        // Back to wake-word listening: this is when the "+XP" plays.
+        coord(c).notifyConversationEnded();
+        expect(phase(c), ConversationPhase.idle);
+        expect(coord(c).endedByGoodbye, isTrue);
+        coord(c).notifyConversationEntered();
+        async.elapse(Duration.zero);
+        expect(coord(c).endedByGoodbye, isFalse);
+      });
+    });
+
+    test('a silence timeout is not a goodbye end', () {
+      fakeAsync((async) {
+        final c = makeContainer();
+        initCoordinator(c);
+        driveAgentSpeaking(c, async, true);
+        driveAgentSpeaking(c, async, false);
+        coord(c).notifyAgentLifecycleState('listening');
+        async.elapse(const Duration(seconds: 15));
+        expect(phase(c), ConversationPhase.timedOut);
+        expect(coord(c).endedByGoodbye, isFalse);
+      });
+    });
+
     test('goodbye with no conversation open does nothing', () {
       final c = makeContainer();
       coord(c).endAfterGoodbye(reason: 'user_goodbye');

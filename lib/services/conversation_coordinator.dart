@@ -134,6 +134,9 @@ class ConversationCoordinator extends _$ConversationCoordinator {
   Timer? _goodbyeFallbackTimer;
   static const _goodbyeFallbackTimeout = Duration(seconds: 10);
 
+  /// The last conversation was closed by a goodbye and no new one has started.
+  bool _endedByGoodbye = false;
+
   /// Bumped on every [_cancelAllTimers] so stale timer callbacks no-op.
   int _timerGeneration = 0;
 
@@ -177,6 +180,10 @@ class ConversationCoordinator extends _$ConversationCoordinator {
       if (next == ConversationPhase.userSpeaking && _endAfterGoodbye) {
         _log.info('[COORD] User spoke after goodbye — conversation continues');
         _clearGoodbye();
+      }
+      if (next != ConversationPhase.idle &&
+          next != ConversationPhase.timedOut) {
+        _endedByGoodbye = false;
       }
     });
     return ConversationPhase.idle;
@@ -477,6 +484,7 @@ class ConversationCoordinator extends _$ConversationCoordinator {
   void _endGoodbyeConversation() {
     _clearGoodbye();
     _cancelAllTimers();
+    _endedByGoodbye = true;
     state = ConversationPhase.timedOut;
     if (!_onDeviceVasGovernsFollowUp) {
       _scheduleTimedOutIdleResetIfNeeded();
@@ -911,6 +919,10 @@ class ConversationCoordinator extends _$ConversationCoordinator {
 
   /// The user said goodbye and the conversation ends once it has played.
   bool get isEndingAfterGoodbye => _endAfterGoodbye;
+
+  /// A goodbye closed the conversation and nothing has reopened it. Speech
+  /// still being transcribed must not: that takes a wake word or a tap.
+  bool get endedByGoodbye => _endedByGoodbye;
 
   /// No follow-up window after a goodbye: end shortly after it has played.
   Duration get _postResponseWindow =>

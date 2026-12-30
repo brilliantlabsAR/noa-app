@@ -104,6 +104,24 @@ class SttAudioService extends _$SttAudioService {
         isMounted: () => ref.mounted,
       );
 
+  /// Whether text that Whisper finished after the conversation closed is
+  /// dropped. Sending it would reopen the conversation, so a timeout may be
+  /// recovered but a goodbye never is.
+  @visibleForTesting
+  static bool shouldDiscardLateText({
+    required ConversationPhase phase,
+    required bool endedByGoodbye,
+    required bool canRecoverFromTimeout,
+    required bool roomComingBack,
+  }) {
+    if (endedByGoodbye) {
+      return true;
+    }
+    return phase == ConversationPhase.idle &&
+        !canRecoverFromTimeout &&
+        !roomComingBack;
+  }
+
   /// True while [finishTranscribeAndSend] is transcribing and/or dispatching to LK.
   bool get isFinishing => _finishing;
 
@@ -342,6 +360,13 @@ class SttAudioService extends _$SttAudioService {
       return null;
     }
 
+    if (ref.read(conversationCoordinatorProvider.notifier).endedByGoodbye) {
+      _log.info('[STT] Dropping turn — conversation ended by goodbye');
+      _lastFinishDispatchedText = false;
+      cancel();
+      return null;
+    }
+
     // Abort only for live agent audio — sticky TTS prep must not block finish.
     final earlyPhase = ref.read(conversationCoordinatorProvider);
     final agentAudioLive =
@@ -534,11 +559,18 @@ class SttAudioService extends _$SttAudioService {
         final roomComingBack =
             coordPhase == ConversationPhase.idle &&
             ref.read(liveKitControllerProvider.notifier).isRoomComingBack;
-        if (coordPhase == ConversationPhase.idle &&
-            !canRecoverFromTimeout &&
-            !roomComingBack) {
+        final endedByGoodbye = ref
+            .read(conversationCoordinatorProvider.notifier)
+            .endedByGoodbye;
+        if (shouldDiscardLateText(
+          phase: coordPhase,
+          endedByGoodbye: endedByGoodbye,
+          canRecoverFromTimeout: canRecoverFromTimeout,
+          roomComingBack: roomComingBack,
+        )) {
           _log.info(
-            '[STT] Discarding result — coordinator is idle (session timed out before Whisper finished)',
+            '[STT] Discarding result — conversation ended before Whisper '
+            'finished (goodbye=$endedByGoodbye)',
           );
           _bubble.cancel();
         } else {
@@ -649,11 +681,16 @@ class SttAudioService extends _$SttAudioService {
         _log.info('[STT] No transcription result');
         if (!continueListening) {
           final held = _openTurnHeldText.trim();
-          final sessionEnded =
-              ref.read(conversationCoordinatorProvider) ==
-                  ConversationPhase.idle &&
-              !(allowTimeoutRecovery &&
-                  captured.length >= PipelineConfig.minSamplesForInfer);
+          final sessionEnded = shouldDiscardLateText(
+            phase: ref.read(conversationCoordinatorProvider),
+            endedByGoodbye: ref
+                .read(conversationCoordinatorProvider.notifier)
+                .endedByGoodbye,
+            canRecoverFromTimeout:
+                allowTimeoutRecovery &&
+                captured.length >= PipelineConfig.minSamplesForInfer,
+            roomComingBack: false,
+          );
           if (held.isNotEmpty && sessionEnded) {
             // Halo button ended the session while clip A was held: sending it
             // would reopen conversing and answer a turn the user cancelled.
