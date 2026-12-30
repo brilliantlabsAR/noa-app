@@ -5,6 +5,8 @@ import 'package:logging/logging.dart';
 import 'package:noa/core/state/app_state_manager.dart';
 import 'package:noa/controllers/livekit_controller.dart';
 import 'package:noa/features/avatar/models/avatar_event.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_avatar_event.dart';
+import 'package:noa/features/avatar/name_prompt/name_prompt_notifier.dart';
 import 'package:noa/features/chat/models/live_notes_avatar_event.dart';
 import 'package:noa/features/chat/providers/chat_overlay_provider.dart';
 import 'package:noa/features/daily_chapter/models/world_chapter_avatar_event.dart';
@@ -25,6 +27,7 @@ final _log = Logger('AvatarEvents');
 /// A new kind of event = one [AvatarEventKind], one line here, one case in
 /// [openAvatarEvent]. The callout and the centre picker read only this list.
 final avatarEventsProvider = Provider<List<AvatarEvent>>((ref) {
+  final namePrompt = ref.watch(namePromptAvatarEventProvider);
   // Game features off: no game events, and their sources are not watched
   // (so the daily chapter is not fetched).
   final gameOn = ref.watch(appStateManagerProvider.select((s) => s.gameMode));
@@ -62,7 +65,14 @@ final avatarEventsProvider = Provider<List<AvatarEvent>>((ref) {
   // The player's own live post: a status, so it never hides one that needs
   // them, and is a row in the list with two or more.
   final myPost = myPostAvatarEvent(ref.watch(myLivePostProvider));
-  final events = [?evolution, ?chapter, ...pvp, ?liveNotes, ?myPost];
+  final events = [
+    ?namePrompt,
+    ?evolution,
+    ?chapter,
+    ...pvp,
+    ?liveNotes,
+    ?myPost,
+  ];
   if (events.isNotEmpty) {
     _log.info(
       '[AVATAR_EVENTS] ${events.map((e) => '${e.kind.name}'
@@ -76,6 +86,8 @@ final avatarEventsProvider = Provider<List<AvatarEvent>>((ref) {
 /// Opens the flow behind an event (callout tap, or a row in the picker).
 void openAvatarEvent(WidgetRef ref, AvatarEvent event) {
   switch (event.kind) {
+    case AvatarEventKind.namePrompt:
+      ref.read(namePromptNotifierProvider.notifier).start();
     case AvatarEventKind.evolution:
       ref.read(evolutionNotifierProvider.notifier).startConversation();
     case AvatarEventKind.chapter:

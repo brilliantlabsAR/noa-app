@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:noa/models/friend_search_user.dart';
 
 /// A flow that can wait on the callout over the avatar's head.
-enum AvatarEventKind { evolution, chapter, pvp, liveNotes, post }
+enum AvatarEventKind { namePrompt, evolution, chapter, pvp, liveNotes, post }
 
 /// One thing waiting for the player over the avatar: what the callout says
 /// when it is the only one, and how its row reads in the centre picker.

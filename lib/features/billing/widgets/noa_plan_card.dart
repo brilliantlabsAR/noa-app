@@ -52,10 +52,10 @@ class NoaPlanCard extends StatelessWidget {
   static String _description(NoaPlanTier tier) {
     return switch (tier) {
       NoaPlanTier.plus =>
-        'The best AI models with realtime voice and deep personalization. '
-            'Remembers the last month.',
+        '4x the usage of Noa Standard. Remembers the last month.',
       NoaPlanTier.pro =>
-        'Everything in Noa Plus with 5x the usage and unlimited memory.',
+        'Everything in Noa Plus with 15x the usage of Noa Standard and '
+            'unlimited memory.',
     };
   }
 

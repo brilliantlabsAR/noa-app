@@ -334,6 +334,25 @@ mixin _ChatOverlayGenesisMixin
 
     final backendState = GenesisV3State.fromString(parsed.state);
 
+    if (currentStep >= GenesisV3Steps.nameStep && parsed.nameNotSaved) {
+      // Name refused or not checked: ask again with the creature's line and
+      // stay on the naming step.
+      final ask = parsed.systemResponse?.trim();
+      state = state.copyWith(
+        pendingGenesisCheck: false,
+        genesisSubmitError: null,
+        v3CurrentStep: GenesisV3Steps.nameStep,
+        v3SystemResponse: null,
+        v3Scenario: (ask != null && ask.isNotEmpty)
+            ? ask
+            : InteractionConstants.genesisNameScenarioFallback,
+        v3State: backendState,
+        genesisAnswerInputReady: false,
+      );
+      _triggerOverlayUpdate();
+      return;
+    }
+
     if (currentStep >= GenesisV3Steps.nameStep) {
       final apiFarewell = parsed.systemResponse?.trim();
       final farewell = (apiFarewell != null && apiFarewell.isNotEmpty)

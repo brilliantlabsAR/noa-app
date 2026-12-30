@@ -60,16 +60,14 @@ class NamePromptState {
 }
 
 /// Asks a player whose name is empty (cleared by name moderation) for a new
-/// one, once per app run. Closing it leaves the name empty ("Player") until
-/// the next run asks again.
+/// one. Closing it leaves the name empty ("Player"); the callout over the
+/// avatar stays and opens it again.
 class NamePromptNotifier extends Notifier<NamePromptState> {
   /// Minimum time the player's answer bubble stays up before the reply.
   static const Duration playerAnswerWindup = Duration(seconds: 2);
 
   /// How long the thanks line stays before the overlay closes.
   static const Duration savedAutoClose = Duration(milliseconds: 2500);
-
-  bool _askedThisRun = false;
 
   /// A close or sign-out during a save must not reopen a stale prompt.
   int _generation = 0;
@@ -80,16 +78,14 @@ class NamePromptNotifier extends Notifier<NamePromptState> {
     return const NamePromptState();
   }
 
-  /// Opens the prompt if the player has no name and it was not asked yet
-  /// this run. The caller checks that no other overlay is on screen.
-  bool maybeStart() {
-    if (_askedThisRun || state.isConversationActive) {
+  /// Opens the prompt if the player has no name (tap on the avatar callout).
+  bool start() {
+    if (state.isConversationActive) {
       return false;
     }
     if (!profileNeedsNewName(ref.read(profileProvider).value)) {
       return false;
     }
-    _askedThisRun = true;
     _generation++;
     state = NamePromptState(
       isConversationActive: true,
