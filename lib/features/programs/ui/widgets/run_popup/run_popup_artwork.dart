@@ -79,34 +79,40 @@ class _Glow extends StatelessWidget {
   final double size;
   final bool animate;
 
+  static const double _alpha = 0.45;
+
+  Widget _glow(double alpha) => IgnorePointer(
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: ProgramTheme.fabPlay.withValues(alpha: alpha),
+            blurRadius: 22,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final glow = IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: ProgramTheme.fabPlay.withValues(alpha: 0.45),
-              blurRadius: 22,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-      ),
-    );
     if (!animate) {
-      return glow;
+      return _glow(_alpha);
     }
-    return glow
+    // Breathe the shadow's colour, not an opacity layer: Impeller cannot
+    // fade a blurred shadow and logs a validation error on every frame.
+    return _glow(_alpha)
         .animate(onPlay: (c) => c.repeat(reverse: true))
-        .fade(
+        .custom(
           begin: 0.35,
           end: 1,
           duration: 1200.ms,
           curve: Curves.easeInOutSine,
+          builder: (context, value, _) => _glow(_alpha * value),
         );
   }
 }
