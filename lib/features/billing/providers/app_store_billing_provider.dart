@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +33,21 @@ bool get isNoaPaywallEnabled =>
 /// Tests run on the host, not iOS; they turn subscriptions on here.
 @visibleForTesting
 bool? debugNoaPaywallEnabledOverride;
+
+/// Whether this build shows plans without selling them (Android): the plan
+/// status and what each plan includes, but no prices, purchase or website
+/// link. Never true on iOS.
+bool get isNoaPlansViewOnly =>
+    debugNoaPlansViewOnlyOverride ?? Platform.isAndroid;
+
+/// Tests run on the host, not Android; they turn view-only plans on here.
+@visibleForTesting
+bool? debugNoaPlansViewOnlyOverride;
+
+/// Whether this build shows plan screens at all: the App Store paywall on
+/// iOS, view-only plans on Android. As with [isNoaPaywallEnabled], the
+/// server decides whether a plan is shown.
+bool get isNoaPlansEnabled => isNoaPaywallEnabled || isNoaPlansViewOnly;
 
 /// One plan as the App Store sells it in the user's storefront.
 class NoaPlanOffer {
@@ -152,7 +168,7 @@ class NoaEntitlementNotifier extends _$NoaEntitlementNotifier {
     final version = ++_version;
     _latest = null;
     _serviceOff = false;
-    if (!isNoaPaywallEnabled || userId == null || userId.isEmpty) {
+    if (!isNoaPlansEnabled || userId == null || userId.isEmpty) {
       return null;
     }
     final NoaEntitlement fetched;
@@ -174,10 +190,7 @@ class NoaEntitlementNotifier extends _$NoaEntitlementNotifier {
   /// Fetches the plan again. A failed refresh keeps the last known plan.
   Future<void> refresh() async {
     final userId = _userId;
-    if (!isNoaPaywallEnabled ||
-        _serviceOff ||
-        userId == null ||
-        userId.isEmpty) {
+    if (!isNoaPlansEnabled || _serviceOff || userId == null || userId.isEmpty) {
       return;
     }
     final version = ++_version;
@@ -282,7 +295,9 @@ NoaPlanSummary? noaPlanSummary(Ref ref) {
   }
   return NoaPlanSummary(
     title: NoaPlanLabels.planName(entitlement),
-    detail: NoaPlanLabels.statusLine(entitlement),
+    detail: isNoaPlansViewOnly && entitlement.isWebsitePlan
+        ? 'Billed outside the app'
+        : NoaPlanLabels.statusLine(entitlement),
     hasPaymentProblem: entitlement.hasPaymentProblem,
     isAppStore: entitlement.isAppStore && entitlement.isPaid,
     canBuyInApp: !entitlement.blocksPurchase,
@@ -291,22 +306,26 @@ NoaPlanSummary? noaPlanSummary(Ref ref) {
 }
 
 /// Starts App Store transaction handling for a signed-in account and sends
-/// unconfirmed purchases again when the app returns to the foreground.
+/// unconfirmed purchases again when the app returns to the foreground. On
+/// Android (view-only plans) it only fetches the plan again, so a plan
+/// bought elsewhere shows up.
 final appStoreBillingBootstrapProvider = Provider<void>((ref) {
-  if (!isNoaPaywallEnabled) {
+  if (!isNoaPlansEnabled) {
     return;
   }
-  ref.listen<String?>(
-    appStateManagerProvider.select((s) => s.isLoggedIn ? s.userId : null),
-    (previous, userId) {
-      if (userId == null || userId.isEmpty) {
-        return;
-      }
-      // Each sign-in (also an account switch) re-sends what is unconfirmed.
-      unawaited(ref.read(appStoreBillingServiceProvider).start());
-    },
-    fireImmediately: true,
-  );
+  if (isNoaPaywallEnabled) {
+    ref.listen<String?>(
+      appStateManagerProvider.select((s) => s.isLoggedIn ? s.userId : null),
+      (previous, userId) {
+        if (userId == null || userId.isEmpty) {
+          return;
+        }
+        // Each sign-in (also an account switch) re-sends what is unconfirmed.
+        unawaited(ref.read(appStoreBillingServiceProvider).start());
+      },
+      fireImmediately: true,
+    );
+  }
   // Resume and socket reconnect often fire together: one refresh. Missed
   // plan-change messages are not replayed, so the plan is fetched again.
   Timer? debounce;
@@ -316,7 +335,11 @@ final appStoreBillingBootstrapProvider = Provider<void>((ref) {
       if (!ref.read(appStateManagerProvider).isLoggedIn) {
         return;
       }
-      unawaited(ref.read(appStoreBillingServiceProvider).redeliverUnfinished());
+      if (isNoaPaywallEnabled) {
+        unawaited(
+          ref.read(appStoreBillingServiceProvider).redeliverUnfinished(),
+        );
+      }
       unawaited(ref.read(noaEntitlementNotifierProvider.notifier).refresh());
     });
   }

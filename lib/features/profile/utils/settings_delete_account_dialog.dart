@@ -42,13 +42,16 @@ void showDeleteAccountDialog(BuildContext context, WidgetRef ref) {
           if (warnAppStore || planUnknown) ...[
             const SizedBox(height: 12),
             Text(
-              warnAppStore
-                  ? 'Your ${appStorePlan!.title} subscription is billed by '
-                        'Apple and keeps renewing after you delete your '
-                        'account. Cancel it first in Manage Subscription.'
-                  : 'If you subscribed through the App Store, it keeps '
-                        'renewing after you delete your account. Cancel it '
-                        'first in Manage Subscription.',
+              (warnAppStore
+                      ? 'Your ${appStorePlan!.title} subscription is billed '
+                            'by Apple and keeps renewing after you delete '
+                            'your account. '
+                      : 'If you subscribed through the App Store, it keeps '
+                            'renewing after you delete your account. ') +
+                  (isNoaPaywallEnabled
+                      ? 'Cancel it first in Manage Subscription.'
+                      : 'Cancel it first on your iPhone in Apple '
+                            'subscriptions.'),
               style: SettingsTheme.dialogBody(dialogContext).copyWith(
                 fontSize: 12,
                 letterSpacing: 1,
@@ -60,7 +63,8 @@ void showDeleteAccountDialog(BuildContext context, WidgetRef ref) {
         ],
       ),
       actions: [
-        if (warnAppStore || planUnknown)
+        // Apple's subscription sheet exists only on iOS.
+        if ((warnAppStore || planUnknown) && isNoaPaywallEnabled)
           TextButton(
             onPressed: () => ref
                 .read(appStoreBillingServiceProvider)

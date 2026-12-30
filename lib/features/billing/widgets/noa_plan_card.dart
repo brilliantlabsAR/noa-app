@@ -6,19 +6,36 @@ import 'package:noa/features/billing/models/noa_plan_labels.dart';
 import 'package:noa/features/billing/models/noa_plan_product.dart';
 import 'package:noa/features/billing/providers/app_store_billing_provider.dart';
 
-/// Selectable plan on the paywall, priced as the App Store sells it.
+/// Selectable plan on the paywall, priced as the App Store sells it, or a
+/// plain description of the plan where nothing is sold ([NoaPlanCard.info]).
 class NoaPlanCard extends StatelessWidget {
-  const NoaPlanCard({
+  NoaPlanCard({
     super.key,
-    required this.offer,
+    required NoaPlanOffer offer,
     required this.selected,
     required this.onTap,
     this.badge,
-  });
+  }) : tier = offer.plan.tier,
+       period = offer.plan.period,
+       price = offer.product.displayPrice;
 
-  final NoaPlanOffer offer;
+  /// What the plan includes, with no price and nothing to select (Android).
+  const NoaPlanCard.info({super.key, required this.tier})
+    : period = NoaBillingPeriod.monthly,
+      price = null,
+      selected = false,
+      onTap = null,
+      badge = null;
+
+  final NoaPlanTier tier;
+  final NoaBillingPeriod period;
+
+  /// Store price, e.g. `$11.99`; null hides the price row.
+  final String? price;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// Null for a card that cannot be selected; it shows no radio.
+  final VoidCallback? onTap;
 
   /// Short tag next to the name, e.g. `Current plan`.
   final String? badge;
@@ -46,7 +63,7 @@ class NoaPlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textColor = Colors.black.withValues(alpha: 0.87);
     const muted = AppColors.textColorGrey;
-    final plan = offer.plan;
+    final price = this.price;
 
     return Material(
       color: AppColors.surfaceCardLight,
@@ -72,7 +89,7 @@ class NoaPlanCard extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    titleFor(plan.tier),
+                    titleFor(tier),
                     maxLines: 1,
                     style: AppTextStyles.title(
                       context,
@@ -89,47 +106,50 @@ class NoaPlanCard extends StatelessWidget {
                           : _Badge(text: badge!),
                     ),
                   ),
-                  Icon(
-                    selected
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
-                    color: selected
-                        ? AppColors.primary
-                        : AppColors.textColorLightGray,
-                  ),
+                  if (onTap != null)
+                    Icon(
+                      selected
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      color: selected
+                          ? AppColors.primary
+                          : AppColors.textColorLightGray,
+                    ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
-                _description(plan.tier),
+                _description(tier),
                 style: AppTypography.bodySmall(context)
                     .copyWith(color: muted, height: 1.4),
               ),
-              const SizedBox(height: 12),
-              const Divider(height: 1, color: AppColors.textColorLightGray),
-              const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  const Spacer(),
-                  Text(
-                    offer.product.displayPrice,
-                    style: AppTypography.bodySmall(context).copyWith(
-                      color: textColor,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
+              if (price != null) ...[
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: AppColors.textColorLightGray),
+                const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    const Spacer(),
+                    Text(
+                      price,
+                      style: AppTypography.bodySmall(context).copyWith(
+                        color: textColor,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    periodSuffix(plan.period),
-                    style: AppTypography.bodySmall(
-                      context,
-                    ).copyWith(color: textColor, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 4),
+                    Text(
+                      periodSuffix(period),
+                      style: AppTypography.bodySmall(
+                        context,
+                      ).copyWith(color: textColor, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

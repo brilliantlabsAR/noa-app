@@ -92,6 +92,7 @@ void main() {
   tearDown(() {
     container.dispose();
     debugNoaPaywallEnabledOverride = null;
+    debugNoaPlansViewOnlyOverride = null;
   });
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -113,6 +114,30 @@ void main() {
     await settle();
     expect(api.requests, isEmpty);
     expect(current(), isNull);
+  });
+
+  test(
+    'view-only plans (Android) load the plan without the App Store',
+    () async {
+      debugNoaPaywallEnabledOverride = false;
+      debugNoaPlansViewOnlyOverride = true;
+      expect(isNoaPlansEnabled, isTrue);
+      container.listen(noaEntitlementNotifierProvider, (_, _) {});
+      await settle();
+      api.requests.single.complete(
+        NoaEntitlement.fromJson({'plan': 'plus', 'source': 'airwallex'}),
+      );
+      await settle();
+      final summary = container.read(noaPlanSummaryProvider);
+      expect(summary?.isAppStore, isFalse);
+      expect(summary?.detail, 'Billed outside the app');
+    },
+  );
+
+  test('the App Store build is never view-only', () {
+    debugNoaPlansViewOnlyOverride = false;
+    expect(isNoaPlansEnabled, isTrue);
+    expect(isNoaPlansViewOnly, isFalse);
   });
 
   test(
