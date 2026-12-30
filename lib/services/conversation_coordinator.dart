@@ -134,6 +134,9 @@ class ConversationCoordinator extends _$ConversationCoordinator {
   Timer? _goodbyeFallbackTimer;
   static const _goodbyeFallbackTimeout = Duration(seconds: 10);
 
+  /// The last conversation was closed by a goodbye and no new one has started.
+  bool _endedByGoodbye = false;
+
   /// Bumped on every [_cancelAllTimers] so stale timer callbacks no-op.
   int _timerGeneration = 0;
 
@@ -171,12 +174,16 @@ class ConversationCoordinator extends _$ConversationCoordinator {
     ref.listen<bool>(agentSpeakingProvider, _onAgentSpeakingChanged);
     ref.onDispose(_cancelAllTimers);
     ref.onDispose(_clearGoodbye);
-    // Talking over the goodbye keeps the conversation: the next reply gets
-    // the normal follow-up window again.
+    // A new turn that did open (wake word, or speech when the goodbye never
+    // came) gets the normal follow-up window again.
     listenSelf((_, next) {
       if (next == ConversationPhase.userSpeaking && _endAfterGoodbye) {
-        _log.info('[COORD] User spoke after goodbye — conversation continues');
+        _log.info('[COORD] New turn after goodbye — conversation continues');
         _clearGoodbye();
+      }
+      if (next != ConversationPhase.idle &&
+          next != ConversationPhase.timedOut) {
+        _endedByGoodbye = false;
       }
     });
     return ConversationPhase.idle;
@@ -286,6 +293,10 @@ class ConversationCoordinator extends _$ConversationCoordinator {
         state != ConversationPhase.agentSpeaking) {
       return;
     }
+    if (ignoresSpeechForGoodbye) {
+      _log.info('[COORD] Speech over the goodbye ignored — still ending');
+      return;
+    }
     _transitionTo(
       ConversationPhase.userSpeaking,
       '[COORD] User spoke → userSpeaking '
@@ -322,6 +333,10 @@ class ConversationCoordinator extends _$ConversationCoordinator {
         break;
       case ConversationPhase.idle:
       case ConversationPhase.timedOut:
+        if (_endedByGoodbye) {
+          _log.info('[COORD] Late cloud STT after a goodbye ignored');
+          return;
+        }
         _enterUserSpeakingFromCloud(
           state == ConversationPhase.timedOut
               ? '[COORD] Cloud STT during timedOut → userSpeaking'
@@ -358,7 +373,7 @@ class ConversationCoordinator extends _$ConversationCoordinator {
     if (_onDeviceVasGovernsFollowUp) {
       return;
     }
-    if (state == ConversationPhase.postResponse) {
+    if (state == ConversationPhase.postResponse && !_endAfterGoodbye) {
       _armTranscriptionIdleTimer();
     }
   }
@@ -477,6 +492,7 @@ class ConversationCoordinator extends _$ConversationCoordinator {
   void _endGoodbyeConversation() {
     _clearGoodbye();
     _cancelAllTimers();
+    _endedByGoodbye = true;
     state = ConversationPhase.timedOut;
     if (!_onDeviceVasGovernsFollowUp) {
       _scheduleTimedOutIdleResetIfNeeded();
@@ -911,6 +927,18 @@ class ConversationCoordinator extends _$ConversationCoordinator {
 
   /// The user said goodbye and the conversation ends once it has played.
   bool get isEndingAfterGoodbye => _endAfterGoodbye;
+
+  /// Noa's goodbye is playing or has just played. The agent goes to standby
+  /// with it and stops listening, so speech now must not cut it or open a
+  /// turn nobody hears: the next conversation starts with "Hey Noa" or a tap.
+  bool get ignoresSpeechForGoodbye =>
+      _endAfterGoodbye &&
+      (state == ConversationPhase.agentSpeaking ||
+          state == ConversationPhase.postResponse);
+
+  /// A goodbye closed the conversation and nothing has reopened it. Speech
+  /// still being transcribed must not: that takes a wake word or a tap.
+  bool get endedByGoodbye => _endedByGoodbye;
 
   /// No follow-up window after a goodbye: end shortly after it has played.
   Duration get _postResponseWindow =>

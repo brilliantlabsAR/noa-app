@@ -171,6 +171,8 @@ mixin VasStateMixin on _$VoiceActivityService {
     required double prob,
   });
   Future<void> _beginStopThenVerifyBarge({required String reason});
+  void _dropBargeForGoodbye();
+  Future<void> _clearHybridSpeechAfterGoodbye();
   void _cancelSoftBargeDuck({required bool restore});
   void _cancelStopThenVerify({required bool discard});
   void _noteBargeMicWindow({
@@ -367,7 +369,10 @@ mixin VasStateMixin on _$VoiceActivityService {
   int _hybridLexicalVetoCount = 0;
 
   /// Monotonic client `turn_seq` for hybrid manual endpointing (`commit_turn`).
-  int _hybridTurnSeq = 0;
+  ///
+  /// Starts at the clock, not 0: after an app restart the agent session can
+  /// still be alive and drops any seq it has already passed as a duplicate.
+  int _hybridTurnSeq = DateTime.now().millisecondsSinceEpoch ~/ 1000;
   int _hybridEmptySttCommitSkips = 0;
 
   /// Seq for the open (uncommitted) hybrid turn, if any.

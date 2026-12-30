@@ -416,6 +416,7 @@ class AgentRpcClient extends _$AgentRpcClient {
     final mode = ref.read(liveKitControllerProvider).voiceSessionMode;
     final enabled = ImageCaptioningRpcPolicy.enabled(
       mode: mode,
+      phoneCanCaption: VlmCapability.isPlatformVlmCapable,
       captionEnabled: VisionPipelineConfig.captionEnabled,
       ownKeyVision: VlmCapability.runsWithOwnKey,
     );

@@ -878,11 +878,19 @@ mixin DeviceControllerAudioOps on DeviceControllerCore {
 
   /// Agent returned to listening — stop LC3 comfort underrun without scheduling
   /// another startPlayback (that loop floods GATT on Android hybrid Halo).
-  void releaseHaloSpeakerAfterAgentTurn() {
-    if (_useNativeHaloAudioTx) {
-      unawaited(HaloAudioTxBridge.clear(reason: 'agentTurnEnd'));
+  ///
+  /// Halo plays ~500 ms or more behind the agent, so a reply that ended
+  /// normally is played out first. [interrupted] drops what is left at once.
+  void releaseHaloSpeakerAfterAgentTurn({required bool interrupted}) {
+    if (interrupted) {
+      if (_useNativeHaloAudioTx) {
+        unawaited(HaloAudioTxBridge.clear(reason: 'agentTurnEnd'));
+      }
+      _lc3PacketPacer?.clear();
+    } else if (_useNativeHaloAudioTx) {
+      // The Dart pacer needs nothing here: it stops when its buffer is empty.
+      unawaited(HaloAudioTxBridge.finish(reason: 'agentTurnEnd'));
     }
-    _lc3PacketPacer?.clear();
     _haloSpeakerNeedsPlaybackRearm = false;
   }
 

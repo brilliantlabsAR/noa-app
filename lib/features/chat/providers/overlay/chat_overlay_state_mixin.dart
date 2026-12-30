@@ -148,6 +148,8 @@ mixin _ChatOverlayStateMixin on _$ChatOverlayNotifier {
   void collapseOverlay();
   Future<void> collapseOverlayAnimated();
   int _indexOfLastUserMessage();
+  String? _inFlightAgentReplyAfterLastUser();
+  void onUserTurnStarted();
   bool _isInFlightAgentReplyMessage(ChatMessage message);
   void cancelAgentReplyPlaceholder();
   void addMessage(ChatMessage message, {bool suppressNotification = false});

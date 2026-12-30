@@ -1070,6 +1070,9 @@ mixin VasOperationsMixin on _$VoiceActivityService, VasStateMixin {
     if (_inferSuspended) {
       resumeInference(force: true);
     }
+    if (ref.read(conversationCoordinatorProvider.notifier).endedByGoodbye) {
+      unawaited(_clearHybridSpeechAfterGoodbye());
+    }
 
     // One-breath wake ("Hey Noa, how are you?"): the VAD never promotes
     // userSpeaking, so this 10 s guard fires while Whisper already holds the

@@ -8,6 +8,7 @@ void main() {
       expect(
         ImageCaptioningRpcPolicy.enabled(
           mode: VoiceSessionMode.fullOnDevice,
+          phoneCanCaption: true,
           captionEnabled: true,
         ),
         isTrue,
@@ -18,16 +19,32 @@ void main() {
       expect(
         ImageCaptioningRpcPolicy.enabled(
           mode: VoiceSessionMode.fullOnDevice,
+          phoneCanCaption: true,
           captionEnabled: false,
         ),
         isFalse,
       );
     });
 
+    test('false on a phone that cannot caption, so photos are kept', () {
+      for (final ownKey in [false, true]) {
+        expect(
+          ImageCaptioningRpcPolicy.enabled(
+            mode: VoiceSessionMode.fullOnDevice,
+            phoneCanCaption: false,
+            captionEnabled: true,
+            ownKeyVision: ownKey,
+          ),
+          isFalse,
+        );
+      }
+    });
+
     test('false for hybrid and cloud even if caption tier is on', () {
       expect(
         ImageCaptioningRpcPolicy.enabled(
           mode: VoiceSessionMode.hybridListening,
+          phoneCanCaption: true,
           captionEnabled: true,
         ),
         isFalse,

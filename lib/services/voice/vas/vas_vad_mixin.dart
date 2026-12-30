@@ -308,6 +308,13 @@ mixin _VasVadMixin on _$VoiceActivityService, VasStateMixin {
           continue; // Skip coordinator logic in form-fill mode.
         }
 
+        if (ref
+            .read(conversationCoordinatorProvider.notifier)
+            .ignoresSpeechForGoodbye) {
+          _dropBargeForGoodbye();
+          continue;
+        }
+
         // ── Normal coordinator-driven VAD ──────────────────────────────────────
         // Quiet SID gather after optimistic Halo stop — do not arm STT yet.
         if (_stopThenVerifyActive) {

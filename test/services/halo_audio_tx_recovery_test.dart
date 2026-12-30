@@ -48,6 +48,13 @@ void main() {
       expect(linkLostCalls, 0);
     });
 
+    test('finish is inert while unbound', () async {
+      await HaloAudioTxBridge.finish(reason: 'test');
+
+      expect(HaloAudioTxBridge.isBound, isFalse);
+      expect(HaloAudioTxBridge.isTransmitting, isFalse);
+    });
+
     test('nothing is transmitting while unbound', () {
       expect(HaloAudioTxBridge.isTransmitting, isFalse);
       expect(HaloAudioTxBridge.isSpeechTransmitting, isFalse);

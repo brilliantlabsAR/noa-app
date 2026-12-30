@@ -10,12 +10,16 @@ import 'package:noa/services/voice/voice_session_mode.dart';
 abstract final class ImageCaptioningRpcPolicy {
   ImageCaptioningRpcPolicy._();
 
+  /// [phoneCanCaption] false (iOS 17, or no vision model for this chip): no
+  /// caption will ever come, so the agent must keep forwarding the photos.
   static bool enabled({
     required VoiceSessionMode mode,
+    required bool phoneCanCaption,
     required bool captionEnabled,
     bool ownKeyVision = false,
   }) {
     return (mode == VoiceSessionMode.fullOnDevice || ownKeyVision) &&
+        phoneCanCaption &&
         captionEnabled;
   }
 

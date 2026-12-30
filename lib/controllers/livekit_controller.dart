@@ -693,6 +693,9 @@ class LiveKitController extends _$LiveKitController
       // Fetching its token / preparing the room: not orphaned yet.
       return;
     }
+    if (_haloJoinLive) {
+      return;
+    }
 
     final roomLive =
         _room != null && _room!.connectionState == ConnectionState.connected;

@@ -62,6 +62,8 @@ final class HaloAudioTxPacer: NSObject, CBCentralManagerDelegate {
   private var underrunLogCounter = 0
   private var underrunGraceRemaining = 0
   private var streamStarted = false
+  /// No more audio is coming: play out the queue, then stop without grace.
+  private var finishing = false
   private var firstEnqueueMs: UInt64 = 0
   private var highWater = 0
   private var underrunSkips = 0
@@ -166,6 +168,13 @@ final class HaloAudioTxPacer: NSObject, CBCentralManagerDelegate {
             "frames": n, "started": started, "sentSpeech": sent, "sinceWriteMs": sinceWrite,
           ])
         }
+      }
+    case "finish":
+      workQueue.async {
+        let n = self.frames.count
+        // The next tick stops the stream once the queue is empty.
+        self.finishing = self.timer != nil
+        DispatchQueue.main.async { result(n) }
       }
     case "stop":
       workQueue.async { self.stop() }
@@ -322,6 +331,7 @@ final class HaloAudioTxPacer: NSObject, CBCentralManagerDelegate {
       highWater = frames.count
     }
     underrunGraceRemaining = 0
+    finishing = false
     startTimerIfNeeded()
   }
 
@@ -329,6 +339,7 @@ final class HaloAudioTxPacer: NSObject, CBCentralManagerDelegate {
     frames.removeAll(keepingCapacity: true)
     reportEmpty = false
     underrunGraceRemaining = 0
+    finishing = false
     streamStarted = false
     firstEnqueueMs = 0
     nextDeadline = nil
@@ -474,7 +485,7 @@ final class HaloAudioTxPacer: NSObject, CBCentralManagerDelegate {
     if !streamStarted {
       let nowMs = DispatchTime.now().uptimeNanoseconds / 1_000_000
       let waited = firstEnqueueMs == 0 ? UInt64(0) : nowMs &- firstEnqueueMs
-      if depth < Self.startWatermarkFrames && waited < Self.startForceMs {
+      if !finishing && depth < Self.startWatermarkFrames && waited < Self.startForceMs {
         return
       }
       streamStarted = true
@@ -503,7 +514,7 @@ final class HaloAudioTxPacer: NSObject, CBCentralManagerDelegate {
     while wrote < toWrite {
       if frames.isEmpty {
         underrunGraceRemaining -= 1
-        if underrunGraceRemaining >= 0 {
+        if underrunGraceRemaining >= 0 && !finishing {
           underrunSkips += 1
           underrunLogCounter += 1
           if underrunLogCounter % Self.underrunLogEvery == 0 {
@@ -523,6 +534,7 @@ final class HaloAudioTxPacer: NSObject, CBCentralManagerDelegate {
         }
         timer?.cancel()
         timer = nil
+        finishing = false
         streamStarted = false
         firstEnqueueMs = 0
         nextDeadline = nil

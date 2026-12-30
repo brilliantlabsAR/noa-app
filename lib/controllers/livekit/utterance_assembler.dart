@@ -11,12 +11,20 @@ final class UtteranceAssembler {
   _OpenUtterance? _lastCommitted;
   bool _agentListening = false;
 
+  /// Last text of recently committed segments. Outlives [reset]: a provider
+  /// may send a finished segment again when the agent's reply ends, after the
+  /// UI has moved on to the next turn.
+  final Map<String, String> _committedSegments = {};
+  static const int _committedSegmentsMax = 16;
+
   /// Route a segment reader's text by [segId] only — no timers.
   void onUserSegment(String segId, String text, {bool isFinal = false}) {
     _OpenUtterance target;
     final last = _lastCommitted;
     if (last != null && last.segs.containsKey(segId)) {
       target = last;
+    } else if (_committedSegments[segId] == text) {
+      return;
     } else if (_current != null) {
       target = _current!;
     } else {
@@ -33,6 +41,9 @@ final class UtteranceAssembler {
       target.order.add(segId);
     }
     target.segs[segId] = (text: text, isFinal: isFinal);
+    if (identical(target, last)) {
+      _rememberCommitted(target);
+    }
     _emit(target, committed: !identical(target, _current));
   }
 
@@ -65,6 +76,7 @@ final class UtteranceAssembler {
   void onUserTurnCommitted() {
     final cur = _current;
     if (cur != null) {
+      _rememberCommitted(cur);
       _lastCommitted = cur;
       _current = null;
       _emit(_lastCommitted!, committed: true);
@@ -94,9 +106,20 @@ final class UtteranceAssembler {
     if (cur == null) {
       return;
     }
+    _rememberCommitted(cur);
     _lastCommitted = cur;
     _current = null;
     _emit(_lastCommitted!, committed: true);
+  }
+
+  void _rememberCommitted(_OpenUtterance u) {
+    u.segs.forEach((id, seg) {
+      _committedSegments.remove(id);
+      _committedSegments[id] = seg.text;
+    });
+    while (_committedSegments.length > _committedSegmentsMax) {
+      _committedSegments.remove(_committedSegments.keys.first);
+    }
   }
 
   bool _segmentContinuesUtterance(String prior, String next) {

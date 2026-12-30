@@ -1095,22 +1095,91 @@ void main() {
       });
     });
 
-    test('talking over the goodbye keeps the normal follow-up window', () {
+    test('speech over or right after the goodbye does not reopen the chat', () {
+      fakeAsync((async) {
+        final c = makeContainer();
+        initCoordinator(c);
+        driveAgentSpeaking(c, async, true);
+        expect(coord(c).ignoresSpeechForGoodbye, isFalse);
+        coord(c).endAfterGoodbye(reason: 'user_goodbye');
+        expect(coord(c).ignoresSpeechForGoodbye, isTrue);
+        coord(c).notifyUserSpeechDetected();
+        async.elapse(Duration.zero);
+        expect(phase(c), ConversationPhase.agentSpeaking);
+
+        driveAgentSpeaking(c, async, false);
+        coord(c).notifyUserSpeechDetected();
+        coord(c).notifyCloudUserSpeechDetected();
+        expect(phase(c), ConversationPhase.postResponse);
+        async.elapse(ConversationCoordinator.goodbyeSettle);
+        expect(phase(c), ConversationPhase.timedOut);
+      });
+    });
+
+    test('late cloud text cannot hold off or undo a goodbye end', () {
       fakeAsync((async) {
         final c = makeContainer();
         initCoordinator(c);
         driveAgentSpeaking(c, async, true);
         coord(c).endAfterGoodbye(reason: 'user_goodbye');
-        // Barge-in over the goodbye.
-        coord(c).notifyUserSpeechDetected();
-        async.elapse(Duration.zero);
-        expect(phase(c), ConversationPhase.userSpeaking);
         driveAgentSpeaking(c, async, false);
+        async.elapse(const Duration(milliseconds: 400));
+        coord(c).notifyCloudUserSpeechDetected();
+        async.elapse(const Duration(milliseconds: 100));
+        expect(phase(c), ConversationPhase.timedOut);
+        coord(c).notifyCloudUserSpeechDetected();
+        expect(phase(c), ConversationPhase.timedOut);
+        coord(c).notifyConversationEnded();
+        coord(c).notifyCloudUserSpeechDetected();
+        expect(phase(c), ConversationPhase.idle);
+
+        // "Hey Noa" still starts a new conversation, with speech as usual.
+        coord(c).notifyConversationEntered();
+        coord(c).notifyCloudUserSpeechDetected();
+        expect(phase(c), ConversationPhase.userSpeaking);
+      });
+    });
+
+    test('talking over a normal reply still interrupts it', () {
+      fakeAsync((async) {
+        final c = makeContainer();
+        initCoordinator(c);
+        driveAgentSpeaking(c, async, true);
+        coord(c).notifyUserSpeechDetected();
+        expect(phase(c), ConversationPhase.userSpeaking);
+      });
+    });
+
+    test('a goodbye end stays closed until a new conversation starts', () {
+      fakeAsync((async) {
+        final c = makeContainer();
+        initCoordinator(c);
+        driveAgentSpeaking(c, async, true);
+        coord(c).endAfterGoodbye(reason: 'user_goodbye');
+        expect(coord(c).endedByGoodbye, isFalse);
+        driveAgentSpeaking(c, async, false);
+        async.elapse(ConversationCoordinator.goodbyeSettle);
+        expect(coord(c).endedByGoodbye, isTrue);
+        // Back to wake-word listening: this is when the "+XP" plays.
+        coord(c).notifyConversationEnded();
+        expect(phase(c), ConversationPhase.idle);
+        expect(coord(c).endedByGoodbye, isTrue);
+        coord(c).notifyConversationEntered();
+        async.elapse(Duration.zero);
+        expect(coord(c).endedByGoodbye, isFalse);
+      });
+    });
+
+    test('a silence timeout is not a goodbye end', () {
+      fakeAsync((async) {
+        final c = makeContainer();
+        initCoordinator(c);
         driveAgentSpeaking(c, async, true);
         driveAgentSpeaking(c, async, false);
         coord(c).notifyAgentLifecycleState('listening');
-        async.elapse(const Duration(seconds: 1));
-        expect(phase(c), ConversationPhase.postResponse);
+        async.elapse(const Duration(seconds: 15));
+        expect(phase(c), ConversationPhase.timedOut);
+        expect(coord(c).endedByGoodbye, isFalse);
       });
     });
 

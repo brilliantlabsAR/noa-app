@@ -61,7 +61,7 @@ abstract final class LiveKitNativeAudioSession {
     }
     _haloBleAudioOutput = active;
     _log.info('[LiveKitAudio] Halo BLE audio output=$active');
-    if (Platform.isIOS) {
+    if (Platform.isIOS || Platform.isAndroid) {
       unawaited(
         _ttsBridge
             .invokeMethod<void>('setHaloBleAudioOutput', active)
@@ -251,12 +251,39 @@ abstract final class LiveKitNativeAudioSession {
     );
   }
 
+  static int _ownFocusChanges = 0;
+  static DateTime? _ownFocusChangeUntil;
+
+  /// The loss is reported just after the switch returns.
+  static const _ownFocusChangeTail = Duration(milliseconds: 500);
+
+  /// LiveKit's Android audio switch is taking focus from our own
+  /// audio_session request, which reports that as a loss to another app.
+  static bool get isOwnFocusChange {
+    final until = _ownFocusChangeUntil;
+    return _ownFocusChanges > 0 ||
+        (until != null && DateTime.now().isBefore(until));
+  }
+
+  @visibleForTesting
+  static Future<void> runOwnFocusChange(Future<void> Function() change) async {
+    _ownFocusChanges++;
+    try {
+      await change();
+    } finally {
+      _ownFocusChanges--;
+      _ownFocusChangeUntil = DateTime.now().add(_ownFocusChangeTail);
+    }
+  }
+
   static Future<void> _applyAndroidCommunicationMode() async {
     try {
       // Configures and activates LiveKit's Android audio switch:
       // MODE_IN_COMMUNICATION, voice-call stream, exclusive focus.
-      await AudioManager.instance.setAudioSessionOptions(
-        const AudioSessionOptions.communication(),
+      await runOwnFocusChange(
+        () => AudioManager.instance.setAudioSessionOptions(
+          const AudioSessionOptions.communication(),
+        ),
       );
     } catch (e) {
       _log.warning('[LiveKitAudio] Android communication mode failed: $e');
@@ -334,8 +361,10 @@ abstract final class LiveKitNativeAudioSession {
       if (preferSpeaker) AppleAudioCategoryOption.defaultToSpeaker,
     };
     try {
-      final audioManager = AudioManager.instance;
-      await audioManager.setAudioSessionOptions(
+      // Never force LiveKit's speaker output: that wins over connected
+      // headphones and moves the mic to the phone too. `defaultToSpeaker`
+      // already picks the loudspeaker over the earpiece without them.
+      await AudioManager.instance.setAudioSessionOptions(
         AudioSessionOptions.communication(
           apple: AppleAudioSessionConfiguration(
             category: AppleAudioCategory.playAndRecord,
@@ -344,14 +373,6 @@ abstract final class LiveKitNativeAudioSession {
           ),
         ),
       );
-      // The speaker preference also overrides the output port to the speaker.
-      if (audioManager.isSpeakerOutputPreferred != preferSpeaker ||
-          audioManager.isSpeakerOutputForced != preferSpeaker) {
-        await audioManager.setSpeakerOutputPreferred(
-          preferSpeaker,
-          force: preferSpeaker,
-        );
-      }
     } catch (e) {
       _log.fine('[LiveKitAudio] iOS LiveKit session apply failed: $e');
     }

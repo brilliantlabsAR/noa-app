@@ -53,6 +53,9 @@ class TtsAudioBridge(
     @Volatile
     private var avoidLeAudioHostClaim: Boolean = false
 
+    private val haloOutputPhoneRoute =
+        HaloOutputPhoneRoute(context, ::hasExternalOutput)
+
     /** AudioTrack playback head (phone speaker path). */
     fun currentPlaybackHeadPosition(): Long {
         val t = track ?: return 0L
@@ -70,6 +73,7 @@ class TtsAudioBridge(
 
     fun unregister() {
         channel.setMethodCallHandler(null)
+        haloOutputPhoneRoute.setActive(false)
         stopRequested = true
         track?.let {
             try {
@@ -142,6 +146,10 @@ class TtsAudioBridge(
             "setAvoidLeAudioHostClaim" -> {
                 avoidLeAudioHostClaim = call.arguments as? Boolean ?: false
                 NoaLog.i(TAG, "avoidLeAudioHostClaim=$avoidLeAudioHostClaim")
+                result.success(null)
+            }
+            "setHaloBleAudioOutput" -> {
+                haloOutputPhoneRoute.setActive(call.arguments as? Boolean ?: false)
                 result.success(null)
             }
             "pausePlayback" -> {

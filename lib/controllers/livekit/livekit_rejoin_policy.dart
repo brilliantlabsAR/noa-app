@@ -160,6 +160,24 @@ class LiveKitRejoinPolicy {
     }
   }
 
+  bool _connectTokenReused = false;
+
+  /// The server deleted the room while we were still connecting to it: the
+  /// previous agent closing the same-named room. The token never opened a room
+  /// of its own, so its agent dispatch is unused and it can join again at once.
+  /// True once until [noteConnected], so repeated drops get a fresh token.
+  bool takeConnectTokenReuse() {
+    if (_connectTokenReused) {
+      return false;
+    }
+    _connectTokenReused = true;
+    return true;
+  }
+
+  void noteConnected() {
+    _connectTokenReused = false;
+  }
+
   /// Manual disconnect: the next kick starts over with a full retry budget.
   /// Not called on give-up — kicks age out of [duplicateIdentityWindow], so a
   /// quick manual retry that is kicked again stops at once.
@@ -176,13 +194,13 @@ class LiveKitRejoinPolicy {
   }
 }
 
-/// Whether a Phone-mode join that claimed the join phase is still running,
+/// Whether a join that claimed the join phase is still running,
 /// so orphan recovery must leave it alone: it belongs to the current session
 /// ([claimGen] == [currentGen]) and claimed less than [maxAge] ago. While it
 /// fetches its token and prepares the room, the room is not connecting yet,
 /// which otherwise looks like an abandoned join. Older than [maxAge] it is
 /// treated as stuck.
-bool isLivePhoneJoinClaim({
+bool isLiveJoinClaim({
   required bool joining,
   required int? claimGen,
   required int currentGen,

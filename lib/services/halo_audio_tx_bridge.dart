@@ -370,6 +370,22 @@ class HaloAudioTxBridge {
     }
   }
 
+  /// Plays out what is queued, then stops without the underrun comfort pad.
+  /// Use when a reply ended normally; [clear] is for cutting it off. A frame
+  /// enqueued later cancels this and the stream goes on as usual.
+  static Future<void> finish({required String reason}) async {
+    if (!_bound) {
+      return;
+    }
+    _flushPending();
+    try {
+      final frames = await _channel.invokeMethod<int>('finish');
+      _log.info('[HALO_TX] finish reason=$reason playingOut=${frames ?? -1}');
+    } catch (e) {
+      _log.warning('[HALO_TX] finish error: $e');
+    }
+  }
+
   static Future<void> stop() async {
     if (!isSupportedPlatform) {
       return;
