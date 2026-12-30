@@ -11,6 +11,7 @@ import 'package:noa/providers/agent_speaking_provider.dart';
 import 'package:logging/logging.dart';
 import 'package:noa/core/providers/glassless_mode_provider.dart';
 import 'package:noa/core/storage/auth_session_store.dart';
+import 'package:noa/core/storage/realtime_api_key_store.dart';
 import 'package:noa/core/utils/on_device_ai_capability.dart';
 import 'package:noa/core/utils/vas_capability.dart';
 import 'package:noa/features/ai_models/models/model_id.dart';
@@ -22,6 +23,7 @@ import 'package:noa/features/ai_models/services/model_prefetch_checkpoint.dart';
 import 'package:noa/features/ai_models/services/vas_model_load_sequence.dart';
 import 'package:noa/core/utils/vlm_pipeline_tier.dart';
 import 'package:noa/services/background_session_coordinator.dart';
+import 'package:noa/services/voice/voice_session_mode.dart';
 
 final _log = Logger('VasSessionModelCoordinator');
 
@@ -36,10 +38,19 @@ abstract final class VasSessionLoadHooks {
 
 /// Model IDs that must be resident for the current VAS tier.
 List<ModelId> vasRequiredSessionModelIds({required bool speechOnDevice}) {
-  if (!speechOnDevice) {
-    return kVasListeningGateModelIds;
+  return _withoutUnneeded(
+    speechOnDevice ? kVasPhase2GateModelIds : kVasListeningGateModelIds,
+  );
+}
+
+List<ModelId> _withoutUnneeded(List<ModelId> ids) {
+  if (VasCapability.smartTurnNeeded) {
+    return ids;
   }
-  return kVasPhase2GateModelIds;
+  return [
+    for (final id in ids)
+      if (id != ModelId.smartTurn) id,
+  ];
 }
 
 bool _areModelsReady(ModelRegistryState registry, List<ModelId> ids) {
@@ -53,7 +64,7 @@ bool _areModelsReady(ModelRegistryState registry, List<ModelId> ids) {
 
 /// VAD + wake word resident.
 bool areVasListeningModelsReady(ModelRegistryState registry) {
-  return _areModelsReady(registry, kVasListeningOnlyModelIds);
+  return _areModelsReady(registry, _withoutUnneeded(kVasListeningOnlyModelIds));
 }
 
 /// All models required for the active tier (listening-only or full speech).
@@ -212,6 +223,21 @@ class VasSessionModelCoordinator {
     return true;
   }
 
+  /// This load can run before a session is bound, so the saved key is read
+  /// here. On a failed read the last known answer stays.
+  Future<void> _readOwnKeyForSmartTurn() async {
+    try {
+      await _ref
+          .read(savedRealtimeVoiceKeyKindProvider.future)
+          .timeout(const Duration(seconds: 2));
+      if (_ref.mounted) {
+        VasCapability.setOwnRealtimeKeySaved(byokRealtimeKeySaved(_ref.read));
+      }
+    } catch (e) {
+      _log.info('[VAS_SESSION] Saved key read: $e');
+    }
+  }
+
   Future<void> _runSessionLoad() async {
     if (!_ref.mounted) {
       return;
@@ -241,6 +267,7 @@ class VasSessionModelCoordinator {
           _log.info('[VAS_SESSION] Hardware probe not settled — $e');
         }
       }
+      await _readOwnKeyForSmartTurn();
       // No room for the on-device voice models: load the cloud-voice set
       // (no Whisper / TTS download that would only fail).
       await VoiceModelsStorageGate.refresh();

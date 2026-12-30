@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:logging/logging.dart';
 import 'package:noa/core/utils/glinerel_voice_model.dart';
 import 'package:noa/core/utils/image_scene_gate_capability.dart';
+import 'package:noa/core/utils/vas_capability.dart';
 import 'package:noa/core/utils/vlm_capability.dart';
 import 'package:noa/core/utils/vlm_pipeline_tier.dart';
 import 'package:noa/features/ai_models/models/model_id.dart';
@@ -734,6 +735,11 @@ class VasModelLoadSequence {
             reason: 'phone mode / vision session-skip at step',
           );
         }
+        return;
+      }
+
+      if (id == ModelId.smartTurn && !VasCapability.smartTurnNeeded) {
+        _log.info('[$logTag] Skip Smart Turn (own key: the agent ends turns)');
         return;
       }
 

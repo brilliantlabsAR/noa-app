@@ -110,6 +110,18 @@ abstract final class VasCapability {
 
   static void setRealtimeAgentSession(bool realtime) {
     _realtimeAgentSession = realtime;
+    setOwnRealtimeKeySaved(realtime);
+  }
+
+  /// False with an own OpenAI / Gemini key: that agent ends turns itself and
+  /// takes no `commit_turn`, so the Smart Turn model has nothing to decide.
+  /// Known before the session is bound: the Home model load runs earlier.
+  static bool _smartTurnNeeded = true;
+
+  static bool get smartTurnNeeded => _smartTurnNeeded;
+
+  static void setOwnRealtimeKeySaved(bool saved) {
+    _smartTurnNeeded = !saved;
   }
 
   /// The on-device voice models (Whisper + TTS) are not on the phone and
