@@ -233,6 +233,12 @@ class GenesisV3InteractResponse {
     this.answers = const [],
   });
 
+  /// After a name answer: the server did not save the name (refused, or the
+  /// name check could not run) and still asks for one, in [systemResponse].
+  /// [state] reads `hatched` whether or not the name was saved, so only the
+  /// next step tells the two apart.
+  bool get nameNotSaved => nextOnboardingStep == GenesisV3Steps.nameStep;
+
   /// Full interact payload from silent genesis FCM (`data` nested or flat).
   factory GenesisV3InteractResponse.fromFcmMap(
     Map<String, dynamic> map, {

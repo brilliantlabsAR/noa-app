@@ -17,6 +17,49 @@ void main() {
     expect(parsed.scenario, 'What is your quest?');
   });
 
+  group('nameNotSaved', () {
+    test('a refused name asks again on the naming step', () {
+      final parsed = GenesisV3InteractResponse.fromFcmMap({
+        'state': 'hatched',
+        'onboarding_step': 4,
+        'next_onboarding_step': 5,
+        'is_complete': false,
+        'system_response':
+            "I can't be called that. What else would you like to name me?",
+      }, submittedStep: GenesisV3Steps.nameStep);
+
+      expect(parsed.nameNotSaved, isTrue);
+      expect(
+        parsed.systemResponse,
+        "I can't be called that. What else would you like to name me?",
+      );
+    });
+
+    test('an unchecked name asks again too', () {
+      final parsed = GenesisV3InteractResponse.fromFcmMap({
+        'state': 'hatched',
+        'onboarding_step': 4,
+        'next_onboarding_step': '5',
+        'is_complete': 'false',
+        'system_response':
+            "Hmm, I didn't quite catch that. What should my name be?",
+      }, submittedStep: GenesisV3Steps.nameStep);
+
+      expect(parsed.nameNotSaved, isTrue);
+    });
+
+    test('a saved name does not', () {
+      final parsed = GenesisV3InteractResponse.fromFcmMap({
+        'state': 'hatched',
+        'onboarding_step': 5,
+        'is_complete': true,
+        'system_response': 'Bramble it is.',
+      }, submittedStep: GenesisV3Steps.nameStep);
+
+      expect(parsed.nameNotSaved, isFalse);
+    });
+  });
+
   test('fromFcmMap leaves inboxNotificationId null when absent', () {
     final parsed = GenesisV3InteractResponse.fromFcmMap({
       'state': 'answering',

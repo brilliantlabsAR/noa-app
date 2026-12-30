@@ -80,7 +80,9 @@ class GenesisService {
       submittedStep: onboardingStep,
     );
 
-    if (event.type == GenesisFcmTypes.avatarNamed) {
+    // A refused name can also arrive as avatar_named. Its push already holds
+    // the creature's line; the profile would not.
+    if (event.type == GenesisFcmTypes.avatarNamed && !parsed.nameNotSaved) {
       try {
         final profile = await _ref.read(profileProvider.notifier).reload();
         parsed = GenesisV3InteractResponse.fromProfile(
