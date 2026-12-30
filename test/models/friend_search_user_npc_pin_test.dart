@@ -105,4 +105,25 @@ void main() {
     expect(back.isUserCreatedNpc, isTrue);
     expect(back.presenceEquals(made), isTrue);
   });
+
+  test('created_by_user_id names the creator and survives the cache', () {
+    final made = FriendSearchUser.fromJson({
+      ..._pin(),
+      'is_user_created': true,
+      'created_by_user_id': 'player-1',
+    });
+    expect(made.npcCreatorId, 'player-1');
+    expect(made.withChallengeCount(0).npcCreatorId, 'player-1');
+    final back = FriendSearchUser.fromJson(made.toPresenceJson());
+    expect(back.npcCreatorId, 'player-1');
+
+    // The server sends null when the creator is private.
+    final private = FriendSearchUser.fromJson({
+      ..._pin(),
+      'is_user_created': true,
+      'created_by_user_id': null,
+    });
+    expect(private.npcCreatorId, isNull);
+    expect(private.presenceEquals(made), isFalse);
+  });
 }

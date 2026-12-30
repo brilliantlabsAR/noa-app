@@ -457,6 +457,7 @@ mixin _WorldPageSearchMixin on ConsumerState<WorldPage>, _WorldPageStateMixin {
           losses: base.losses,
           isNpc: base.isNpc,
           isUserCreatedNpc: base.isUserCreatedNpc,
+          npcCreatorId: base.npcCreatorId,
         );
         focusLat = lat;
         focusLng = lng;

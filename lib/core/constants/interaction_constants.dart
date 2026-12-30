@@ -208,6 +208,9 @@ class InteractionConstants {
   static String npcWalkCloserHint(int meters) =>
       meters > 0 ? 'Walk $meters m closer' : 'Walk closer to talk';
 
+  /// Under the name on another player's NPC card.
+  static String npcCreatedBy(String creatorName) => 'Created by $creatorName';
+
   static String npcWalkCloser(String npcName, {int? meters}) {
     final name = npcName.trim();
     final howFar = meters != null && meters > 0 ? ' $meters m' : '';

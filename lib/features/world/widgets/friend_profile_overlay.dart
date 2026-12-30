@@ -45,6 +45,7 @@ import 'package:noa/core/api/repositories/safety_repository.dart';
 import 'package:noa/services/safety_service.dart';
 import 'package:noa/widgets/components/base_context_menu.dart';
 import 'package:noa/widgets/components/report_dialog.dart';
+import 'package:noa/features/world/widgets/npc_creator_line.dart';
 import 'package:noa/features/world/widgets/profile_avatar_flight.dart';
 import 'package:noa/features/world/widgets/profile_wave_button.dart';
 import 'package:noa/models/user_wave.dart';
@@ -1200,6 +1201,12 @@ class _FriendProfileOverlayState extends ConsumerState<FriendProfileOverlay>
               ),
           ],
         ),
+        if (_profileData.npc?.npcCreatorId case final creatorId?)
+          NpcCreatorLine(
+            creatorId: creatorId,
+            fontSize: levelFontSize,
+            topGap: rowGap,
+          ),
         if (!_profileData.isNpc) ...[
           SizedBox(height: rowGap),
           Row(

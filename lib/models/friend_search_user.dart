@@ -82,6 +82,10 @@ class FriendSearchUser {
   /// can be reported; built-in NPCs are not user content.
   final bool isUserCreatedNpc;
 
+  /// The player who made this NPC (`created_by_user_id` on its pin). Null for
+  /// a built-in NPC, and when the server keeps the creator private.
+  final String? npcCreatorId;
+
   /// Incoming friend-request row id for `POST /api/friends/request/{id}/respond/`.
   final String? friendRequestId;
 
@@ -129,6 +133,7 @@ class FriendSearchUser {
     this.losses,
     this.isNpc = false,
     this.isUserCreatedNpc = false,
+    this.npcCreatorId,
     this.npcChallengeExpiresAt,
     this.npcEncounterActive = false,
     this.npcActiveSessionId,
@@ -222,6 +227,7 @@ class FriendSearchUser {
       losses: losses,
       isNpc: isNpc,
       isUserCreatedNpc: isUserCreatedNpc,
+      npcCreatorId: npcCreatorId,
       friendRequestId: resolvedRequestId,
       npcChallengeExpiresAt: npcChallengeExpiresAt,
       npcEncounterActive: npcEncounterActive,
@@ -262,6 +268,7 @@ class FriendSearchUser {
       losses: losses,
       isNpc: isNpc,
       isUserCreatedNpc: isUserCreatedNpc,
+      npcCreatorId: npcCreatorId,
       npcChallengeExpiresAt: npcChallengeExpiresAt,
       npcEncounterActive: npcEncounterActive,
       npcActiveSessionId: npcActiveSessionId,
@@ -300,6 +307,7 @@ class FriendSearchUser {
     if (losses != null) 'losses': losses,
     'isNpc': isNpc,
     if (isUserCreatedNpc) 'is_user_created': true,
+    if (npcCreatorId != null) 'created_by_user_id': npcCreatorId,
     if (npcChallengeExpiresAt != null)
       'challenge_expires_at': npcChallengeExpiresAt!.toIso8601String(),
     if (npcEncounterActive) 'encounter_active': true,
@@ -334,6 +342,7 @@ class FriendSearchUser {
         losses == other.losses &&
         isNpc == other.isNpc &&
         isUserCreatedNpc == other.isUserCreatedNpc &&
+        npcCreatorId == other.npcCreatorId &&
         npcChallengeExpiresAt == other.npcChallengeExpiresAt &&
         npcEncounterActive == other.npcEncounterActive &&
         npcActiveSessionId == other.npcActiveSessionId;
@@ -364,7 +373,8 @@ class FriendSearchUser {
         rank == other.rank &&
         wins == other.wins &&
         losses == other.losses &&
-        isNpc == other.isNpc;
+        isNpc == other.isNpc &&
+        npcCreatorId == other.npcCreatorId;
   }
 
   /// Local WS is mostly snake_case; global/map is camelCase. Count may be a
@@ -492,6 +502,9 @@ class FriendSearchUser {
       losses: losses,
       isNpc: isNpc,
       isUserCreatedNpc: isUserCreatedNpc,
+      npcCreatorId: isUserCreatedNpc
+          ? _nonEmptyString(json['created_by_user_id'])
+          : null,
       friendRequestId: requestIdRaw?.toString(),
       npcChallengeExpiresAt: _parseNpcChallengeExpiresAt(json),
       npcEncounterActive: _isTruthy(json['encounter_active']),

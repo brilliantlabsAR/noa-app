@@ -409,6 +409,7 @@ abstract final class MapCoincidentGroups {
       losses: f.losses,
       isNpc: f.isNpc,
       isUserCreatedNpc: f.isUserCreatedNpc,
+      npcCreatorId: f.npcCreatorId,
     );
   }
 }
