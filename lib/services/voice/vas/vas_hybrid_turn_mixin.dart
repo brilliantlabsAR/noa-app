@@ -700,6 +700,14 @@ mixin _VasHybridTurnMixin on _$VoiceActivityService, VasStateMixin {
     }
   }
 
+  /// Words said over the goodbye reached the agent without a turn of their
+  /// own; left there, they would be committed with the next question.
+  @override
+  Future<void> _clearHybridSpeechAfterGoodbye() async {
+    _hybridTurnOpen = true;
+    await _cancelHybridManualTurnIfNeeded(reason: 'goodbye');
+  }
+
   Future<void> _cancelHybridManualTurnIfNeeded({required String reason}) async {
     if (!_hybridTurnOpen) {
       return;

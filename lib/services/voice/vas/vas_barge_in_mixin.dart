@@ -183,6 +183,18 @@ mixin _VasBargeInMixin on _$VoiceActivityService, VasStateMixin {
     });
   }
 
+  /// The goodbye plays to its end: a barge that began before it was known to
+  /// be one must not stop it, and the volume comes back.
+  @override
+  void _dropBargeForGoodbye() {
+    if (_stopThenVerifyActive) {
+      _log.info('[VAS] barge_discard reason=goodbye');
+      _cancelStopThenVerify(discard: true);
+    }
+    _endEarlyDuck(restore: true);
+    _cancelSoftBargeDuck(restore: true);
+  }
+
   /// Hard-stop TTS + flush Halo TX + hybrid interrupt (SID already accepted).
   Future<void> _hardStopAgentSpeechForBarge() async {
     if (_capturingInterruptionSpeech) {

@@ -171,6 +171,8 @@ mixin VasStateMixin on _$VoiceActivityService {
     required double prob,
   });
   Future<void> _beginStopThenVerifyBarge({required String reason});
+  void _dropBargeForGoodbye();
+  Future<void> _clearHybridSpeechAfterGoodbye();
   void _cancelSoftBargeDuck({required bool restore});
   void _cancelStopThenVerify({required bool discard});
   void _noteBargeMicWindow({
