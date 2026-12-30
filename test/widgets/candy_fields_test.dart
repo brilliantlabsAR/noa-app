@@ -144,4 +144,131 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('CandyStyle.decorate (plain TextField)', () {
+    InputDecorator decorator(WidgetTester tester) =>
+        tester.widget<InputDecorator>(find.byType(InputDecorator));
+
+    testWidgets('focus keeps the same candy border', (tester) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(
+        _phone(
+          TextField(
+            focusNode: focus,
+            decoration: CandyStyle.decorate(
+              const InputDecoration(hintText: 'Enter URL'),
+            ),
+          ),
+        ),
+      );
+      final decoration = decorator(tester).decoration;
+      expect(decoration.enabledBorder, isA<CandyInputBorder>());
+      expect(decoration.focusedBorder, decoration.enabledBorder);
+      expect(decoration.filled, isFalse);
+      focus.requestFocus();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an error turns the edge red', (tester) async {
+      await tester.pumpWidget(
+        _phone(
+          TextField(
+            decoration: CandyStyle.decorate(
+              const InputDecoration(errorText: 'Invalid JSON'),
+            ),
+          ),
+        ),
+      );
+      final border =
+          decorator(tester).decoration.errorBorder! as CandyInputBorder;
+      expect(border.edgeColor, InputTheme.borderError);
+      expect(border.face, CandyStyle.cream);
+      expect(find.text('Invalid JSON'), findsOneWidget);
+    });
+
+    testWidgets('a disabled field fades its outline, as BaseInput', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _phone(
+          TextField(
+            enabled: false,
+            decoration: CandyStyle.decorate(
+              const InputDecoration(hintText: 'Locked'),
+            ),
+          ),
+        ),
+      );
+      final border =
+          decorator(tester).decoration.disabledBorder! as CandyInputBorder;
+      expect(border.outlineColor.a, lessThan(0.5));
+      expect(border, isNot(decorator(tester).decoration.enabledBorder));
+    });
+
+    testWidgets('leaves room for the edge under the text', (tester) async {
+      final decoration = CandyStyle.decorate(
+        const InputDecoration(
+          contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        ),
+      );
+      expect(
+        decoration.contentPadding,
+        const EdgeInsets.fromLTRB(8, 6, 8, 6 + CandyStyle.edge),
+      );
+    });
+
+    testWidgets('fits 320 dp at 200% text, error and counter below', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _phone(
+          TextField(
+            maxLength: 40,
+            minLines: 3,
+            maxLines: 12,
+            decoration: CandyStyle.decorate(
+              const InputDecoration(
+                labelText: 'Custom Instructions',
+                hintText: 'Describe what you want to change',
+                errorText: 'Too long',
+                suffixIcon: Icon(Icons.check_circle, size: 18),
+              ),
+            ),
+          ),
+          scale: 2,
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final field = tester.getRect(find.byType(EditableText));
+      expect(
+        tester.getTopLeft(find.text('Too long')).dy,
+        greaterThan(field.bottom),
+      );
+      expect(find.text('0/40'), findsOneWidget);
+    });
+
+    testWidgets('a dense dropdown fits 320 dp at 200% text', (tester) async {
+      await tester.pumpWidget(
+        _phone(
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            initialValue: 'showText',
+            decoration: CandyStyle.decorate(
+              const InputDecoration(isDense: true),
+            ),
+            items: const [
+              DropdownMenuItem(value: 'showText', child: Text('Show text')),
+            ],
+            onChanged: (_) {},
+          ),
+          scale: 2,
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

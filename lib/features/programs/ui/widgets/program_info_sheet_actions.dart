@@ -25,6 +25,7 @@ import 'package:noa/features/programs/ui/widgets/program_publish_modal.dart';
 import 'package:noa/features/programs/utils/program_publish_review.dart';
 import 'package:noa/widgets/components/base_button.dart' as base;
 import 'package:noa/widgets/local_notification_overlay.dart';
+import 'package:noa/widgets/candy/candy.dart';
 
 final _log = Logger('ProgramInfoSheetActions');
 
@@ -503,34 +504,18 @@ class ProgramInfoSheetActions extends ConsumerWidget {
                 style: AppTypography.statLabel(ctx, fontSize: 12),
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => submit(),
-                decoration: InputDecoration(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 18,
-                  ),
-                  labelText: 'New name',
-                  labelStyle: AppTypography.body(ctx).copyWith(
-                    fontFamily: 'Courier',
-                    color: ProgramTheme.textSecondary(ctx),
-                  ),
-                  errorText: errorText,
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(
-                      color: accent.withValues(alpha: 0.5),
+                decoration: CandyStyle.decorate(
+                  InputDecoration(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 18,
                     ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: accent, width: 2),
-                  ),
-                  errorBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Colors.red, width: 1.5),
-                  ),
-                  focusedErrorBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Colors.red, width: 2),
+                    labelText: 'New name',
+                    labelStyle: AppTypography.body(ctx).copyWith(
+                      fontFamily: 'Courier',
+                      color: ProgramTheme.textSecondary(ctx),
+                    ),
+                    errorText: errorText,
                   ),
                 ),
                 onChanged: (_) {
